@@ -119,6 +119,6 @@ SKAB (Skoltech Anomaly Benchmark) là dữ liệu đa biến từ testbed bơm n
 - Báo cáo đánh giá cho thấy kết quả của mô hình so với baseline ngưỡng cố định.
 - Triển khai và xóa toàn bộ hạ tầng bằng IaC thành công.
 
-## 7. Ngoài phạm vi (bản Core)
+## 7. Ngoài phạm vi
 
 Đăng nhập và phân quyền người dùng, quản lý thiết bị, cấu hình ngưỡng, huấn luyện lại tự động, dự báo, CI/CD, thiết bị thật, đẩy dữ liệu thời gian thực qua WebSocket. Các mục này nằm trong bản mở rộng.
