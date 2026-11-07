@@ -1,0 +1,62 @@
+@startuml
+!include diagrams/style.iuml
+skinparam node {
+  BackgroundColor #FAFAFA
+  BorderColor #616161
+}
+skinparam artifact {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+}
+skinparam database {
+  BackgroundColor #FFF3E0
+  BorderColor #E65100
+}
+skinparam cloud {
+  BackgroundColor #EDE7F6
+  BorderColor #4527A0
+}
+
+node "Máy phát triển (Dev machine)" as Dev {
+  artifact "simulator\n(Python, paho-mqtt,\nphát lại SKAB)" as Sim
+  artifact "train.py\n(huấn luyện offline)" as Train
+  artifact "terraform CLI\n(init / plan / apply / destroy)" as Tf
+}
+
+cloud "AWS Region (Free Tier)" as AWS {
+  node "AWS IoT Core\nMQTT :8883 (TLS, X.509)\nIoT Rules (SQL)" as IoT
+  node "AWS Lambda\ningest / query / retrain" as Lam
+  node "Amazon API Gateway\nHTTPS" as Api
+  node "Amazon SNS\nanomaly-alerts" as Sns
+  node "EventBridge + Step Functions\n(Could)" as EB
+  node "CloudWatch\nlogs, metrics, alarms" as CW
+  node "IAM\nroles, policies (least privilege)" as IAM
+  database "DynamoDB\nreadings / anomalies / devices" as DDB
+  database "S3\nbuckets: raw, model,\ndashboard" as S3
+}
+
+actor "Người vận hành\n(trình duyệt)" as OP
+
+Sim --> IoT : MQTT TLS :8883\nqua Internet
+Train --> S3 : model ban đầu
+Tf --> AWS : API AWS (HTTPS)
+
+OP --> S3 : tải dashboard\n(S3 website / CloudFront)
+OP --> Api : REST API (HTTPS)
+Api --> Lam
+Lam --> DDB
+Lam --> S3
+Lam --> Sns
+Sns --> OP : email cảnh báo
+IoT --> Lam
+EB --> Lam
+Lam --> CW : logs, metrics
+
+note bottom of AWS
+  Toàn bộ tài nguyên được tạo và xóa bằng
+  terraform apply / destroy (FR-11); budget
+  alert qua SNS khi chi phí vượt ngưỡng (NFR-04).
+  IAM không nối trực tiếp: mọi thành phần
+  đều nhận quyền qua execution role.
+end note
+@enduml

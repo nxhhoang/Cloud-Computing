@@ -1,0 +1,150 @@
+\section{Tổng quan dự án}
+
+\subsection{Các bên liên quan}
+
+\renewcommand{\arraystretch}{1.2}
+
+\begin{longtable}{|p{\dimexpr0.195\linewidth-2\tabcolsep\relax}|p{\dimexpr0.4\linewidth-2\tabcolsep\relax}|p{\dimexpr0.4\linewidth-2\tabcolsep\relax}|}
+\hline
+\textbf{Bên liên quan} & \multicolumn{1}{c|}{\textbf{Vai trò}} & \multicolumn{1}{c|}{\textbf{Kỳ vọng}} \\
+\hline
+\endfirsthead
+
+\hline
+\textbf{Bên liên quan} & \multicolumn{1}{c|}{\textbf{Vai trò}} & \multicolumn{1}{c|}{\textbf{Kỳ vọng}} \\
+\hline
+\endhead
+
+\textbf{Người vận hành} &
+$\bullet$ Theo dõi dữ liệu và trạng thái các thiết bị qua dashboard. \newline
+$\bullet$ Xem danh sách bất thường gần đây. \newline
+$\bullet$ Nhận cảnh báo qua email. &
+$\bullet$ Từ lúc thiết bị gửi reading đến khi kết quả hiển thị trên dashboard không quá 10 giây. \newline
+$\bullet$ Cảnh báo email chứa đủ thiết bị, thời điểm và điểm số. \newline
+$\bullet$ Đồ thị dễ đọc, điểm bất thường được đánh dấu nổi bật. \\
+\hline
+
+\textbf{Nhà phát triển} &
+$\bullet$ Triển khai hạ tầng bằng IaC (Terraform). \newline
+$\bullet$ Chạy simulator phát lại dataset SKAB. \newline
+$\bullet$ Huấn luyện, đánh giá và đăng ký mô hình; xem log, giám sát hệ thống. &
+$\bullet$ Toàn bộ hạ tầng tạo và xóa được bằng một lệnh, không tài nguyên sót sau demo. \newline
+$\bullet$ Log của Lambda và IoT Core xem được tập trung trên CloudWatch. \newline
+$\bullet$ Quy trình huấn luyện lặp lại được, báo cáo precision/recall/F1 so với baseline. \\
+\hline
+
+\caption{Các bên liên quan, vai trò và kỳ vọng đối với hệ thống}
+\end{longtable}
+
+\subsection{Luồng hệ thống}
+
+Luồng chính (thời gian thực):
+\begin{center}
+\texttt{Simulator $\rightarrow$ AWS IoT Core $\rightarrow$ IoT Rule $\rightarrow$ Lambda (kiểm tra, chấm điểm bất thường) $\rightarrow$ DynamoDB, S3 $\rightarrow$ SNS (cảnh báo email) $\rightarrow$ API Gateway $\rightarrow$ Dashboard}
+\end{center}
+
+Vòng huấn luyện lại chạy riêng (mức Could): \texttt{EventBridge $\rightarrow$ Step Functions $\rightarrow$ huấn luyện $\rightarrow$ đánh giá $\rightarrow$ cập nhật mô hình trên S3}.
+
+Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 giây) lên topic riêng, ví dụ:
+\begin{lstlisting}[language={},numbers=none]
+{"device_id": "dev-01", "ts": "2026-10-09T10:00:00Z",
+ "metrics": {"Accelerometer1RMS": 0.027, "Accelerometer2RMS": 0.040,
+             "Current": 1.6, "Pressure": 0.05, "Temperature": 70.3,
+             "Thermocouple": 25.1, "Voltage": 219.6, "RateRMS": 32.1}}
+\end{lstlisting}
+
+\subsection{Bộ dữ liệu SKAB}
+
+\subsubsection{Mô tả chung}
+
+\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV (~5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020.
+
+Dữ liệu gồm 8 kênh cảm biến:
+
+\begin{longtable}{|p{\dimexpr0.38\linewidth-2\tabcolsep\relax}|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.34\linewidth-2\tabcolsep\relax}|}
+\hline
+\textbf{Kênh} & \textbf{Đơn vị} & \textbf{Ý nghĩa} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Kênh} & \textbf{Đơn vị} & \textbf{Ý nghĩa} \\
+\hline
+\endhead
+Accelerometer1RMS, Accelerometer2RMS & g & Gia tốc rung động (2 cảm biến) \\
+\hline
+Current & A & Dòng điện qua motor điện \\
+\hline
+Pressure & Bar & Áp suất trong vòng ngắn sau bơm \\
+\hline
+Temperature & $^\circ$C & Nhiệt độ thân motor \\
+\hline
+Thermocouple & $^\circ$C & Nhiệt độ chất lỏng trong vòng tuần hoàn \\
+\hline
+Voltage & V & Điện áp trên motor \\
+\hline
+RateRMS (Volume Flow RateRMS) & L/min & Lưu lượng tuần hoàn của chất lỏng \\
+\hline
+\caption{Các kênh cảm biến của SKAB}
+\end{longtable}
+
+\subsubsection{Phân nhóm dữ liệu}
+
+Bộ dữ liệu chia làm 4 nhóm theo loại thí nghiệm; số liệu trong Bảng~\ref{tab:skab-stats} do nhóm thống kê trực tiếp từ các file:
+
+\begin{itemize}
+    \item \textbf{anomaly-free:} 1 file, chế độ vận hành bình thường, \textbf{không có nhãn} -- dùng làm tập huấn luyện chính.
+    \item \textbf{valve1:} 16 file, thí nghiệm đóng van tại \emph{đầu vào} bơm.
+    \item \textbf{valve2:} 4 file, thí nghiệm đóng van tại \emph{đầu ra} của bơm.
+    \item \textbf{other:} 14 file, các loại bất thường khác: rò rỉ/bổ sung chất lỏng, mất cân bằng rotor (đột ngột, tuyến tính, bậc thang, xung Dirac, hàm mũ), tăng lượng nước, xả nước đến cavitation, cấp dòng hai pha, cấp nước nhiệt độ cao.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|r|r|r|l|}
+\hline
+\textbf{Nhóm} & \textbf{Số file} & \textbf{Số dòng} & \textbf{Điểm anomalous} & \textbf{Tỉ lệ anomaly} \\
+\hline
+anomaly-free & 1 & 9.401 & -- (không nhãn) & -- \\
+\hline
+valve1 & 16 & 18.154 & 6.309 & 34,8\% \\
+\hline
+valve2 & 4 & 4.312 & 1.517 & 35,2\% \\
+\hline
+other & 14 & 14.985 & 5.415 & 36,1\% \\
+\hline
+\textbf{Tổng} & \textbf{35} & \textbf{46.852} & \textbf{13.241} & $\approx$35\% \\
+\hline
+\end{tabular}
+\caption{Thống kê các nhóm dữ liệu SKAB (đo trực tiếp từ bộ dữ liệu)}
+\label{tab:skab-stats}
+\end{table}
+
+Mỗi file có 3--4 changepoint (bất thường xảy ra theo từng đợt trong một thí nghiệm). Cột \texttt{anomaly} (0/1) là nhãn chính; cột \texttt{changepoint} không sử dụng trong dự án. Lưu ý ngay cả file \emph{anomaly-free} vẫn có một số glitch cảm biến (Voltage tụt về $\approx$1\,V, Current vọt tới $\approx$233\,A khi khởi động bơm) -- các điểm này cần được xem xét trong bước tiền xử lý. Bộ dữ liệu phát hành theo giấy phép GPL v3.0; nguồn Katser và Kozitsin, SKAB, Kaggle, 2020 được ghi nhận trong tài liệu tham khảo.
+
+\subsection{Chiến lược dữ liệu: huấn luyện, đánh giá và giả lập vận hành}
+
+\subsubsection{Huấn luyện (chỉ dùng dữ liệu bình thường)}
+
+Phương pháp phát hiện bất thường được chọn là \textbf{semi-supervised} (chỉ học trên dữ liệu bình thường), đúng bản chất của Isolation Forest khi huấn luyện trên một lớp: mô hình học ``bề mặt'' của chế độ vận hành bình thường, mọi điểm rời xa được xem là bất thường. Tập huấn luyện gồm:
+\begin{itemize}
+    \item Toàn bộ file \texttt{anomaly-free.csv} (9.401 dòng);
+    \item Đoạn đầu \textbf{chưa có bất thường} của các file thí nghiệm (trước changepoint đầu tiên), giúp mô hình thấy thêm biến thiên bình thường ở các điều kiện vận hành khác.
+\end{itemize}
+Nhãn \texttt{anomaly} \textbf{không} được đưa vào tập huấn luyện và không nằm trong reading gửi lên cloud; nhãn chỉ dùng khi đánh giá.
+
+\subsubsection{Đánh giá}
+
+Tập đánh giá là phần còn lại của các file thí nghiệm (sau khi cắt đoạn đầu dùng huấn luyện), gộp nhiều file để đủ mẫu bất thường. Chỉ số gồm precision, recall và \gls{f1} so với \textbf{baseline ngưỡng cố định} (cảnh báo khi một kênh vượt ngưỡng thống kê của dữ liệu bình thường). Do tỉ lệ bất thường thực tế thường rất thấp trong khi SKAB chứa $\approx$35\% điểm bất thường (theo thiết kế thí nghiệm), nhóm đánh giá thêm precision/recall riêng cho từng nhóm dữ liệu để tránh ảo tưởng về hiệu quả của mô hình.
+
+\subsubsection{Giả lập vận hành (khi hệ thống chạy thật)}
+
+Khi demo hệ thống, mỗi file CSV được gán cho một thiết bị ảo (ví dụ \texttt{dev-01} phát một file valve1, \texttt{dev-02} phát một file valve2, \texttt{dev-03} phát một file other); các thiết bị thừa dùng lại file với độ lệch thời gian khác nhau (NFR-02: 10 thiết bị, mỗi thiết bị 1 reading/5 giây). \textbf{Việc trộn lẫn các file ở giai đoạn vận hành là hợp lý} vì:
+
+\begin{itemize}
+    \item Isolation Forest chấm điểm \emph{từng reading độc lập} (point anomaly, không phụ thuộc trạng thái trước đó), nên thứ tự hay nguồn của các reading không làm sai lệch kết quả chấm điểm;
+    \item Mục đích của việc trộn chỉ là \textbf{tạo dòng dữ liệu đầu vào đa dạng} để demo hành vi của hệ thống (cảnh báo, dashboard) mà không cần đợi trình tự gốc phát sinh;
+    \item Ngược lại, việc trộn \textbf{không áp dụng cho đánh giá chất lượng mô hình}: đánh giá phải chạy trên dữ liệu gốc, đúng trình tự, để kết quả so sánh được với các công bố trên leaderboard của SKAB.
+\end{itemize}
+
+Nói cách khác, tồn tại hai chế độ chạy phân biệt: \emph{chế độ đánh giá} (phát lại đúng file, đo chỉ số) và \emph{chế độ demo} (trộn nhiều thiết bị, quan sát hành vi). Cả hai đều dùng chung pipeline và mô hình đã huấn luyện.

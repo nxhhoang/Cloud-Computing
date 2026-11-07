@@ -1,0 +1,57 @@
+@startuml
+!include diagrams/style.iuml
+hide circle
+hide empty members
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #455A64
+  HeaderBackgroundColor #ECEFF1
+}
+
+package "DynamoDB (on-demand)" #E3F2FD {
+  entity readings {
+    * device_id : S <<PK>>
+    * ts : S <<SK>>
+    --
+    metrics : M (8 kênh cảm biến)
+    score : N
+    label : normal | anomaly
+    ttl : N (TTL, mặc định 7 ngày)
+  }
+
+  entity anomalies {
+    * device_id : S <<PK>>
+    * ts : S <<SK>>
+    --
+    score : N
+    metrics : M (snapshot)
+  }
+
+  entity devices {
+    * device_id : S <<PK>>
+    --
+    last_seen : S
+    status : online | stale
+    channels : L (danh sách kênh)
+  }
+}
+
+package "S3 bucket: raw (data lake)" #F1F8E9 {
+  entity "raw/{device}/{yyyy}/{mm}/{dd}/{ts}.json" as RawKey
+  entity "quarantine/{device}/{ts}.json" as QuarantineKey
+}
+
+package "S3 bucket: model (versioning)" #FFF8E1 {
+  entity "model-{version}.joblib" as ModelKey
+  entity "model-{version}.json\n(metadata: F1, ngày huấn luyện)" as MetaKey
+}
+
+readings ..> RawKey : bản thô
+readings ..> ModelKey : chấm điểm bởi
+anomalies ..> readings : subset (label=anomaly)
+devices ..> readings : last reading
+@enduml

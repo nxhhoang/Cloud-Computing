@@ -1,0 +1,62 @@
+@startuml
+!include diagrams/style.iuml
+skinparam componentStyle rectangle
+left to right direction
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam component {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+}
+skinparam database {
+  BackgroundColor #FFF3E0
+  BorderColor #E65100
+}
+
+package "Máy phát triển" as DEV {
+  component "Simulator\n(Python, paho-mqtt)" as Sim
+  component "Training script\n(scikit-learn, offline)" as Train
+  component "Terraform\n(IaC)" as Tf
+}
+
+package "AWS Cloud" as AWS {
+  component "IoT Core\n(MQTT broker, X.509)" as IoT
+  component "IoT Rules\n(SQL)" as Rule
+  component "Lambda ingest\n(validate + score)" as LamIn
+  component "Lambda query\n(REST)" as LamQ
+  component "Lambda retrain\n(Could)" as LamRt
+  component "API Gateway" as Api
+  component "SNS topic\nanomaly-alerts" as Sns
+  component "EventBridge\n(schedule)" as EB
+  component "Step Functions\n(retrain workflow)" as SFN
+  database "DynamoDB\nreadings / anomalies / devices" as DDB
+  database "S3 raw\n(data lake + quarantine)" as S3Raw
+  database "S3 model\n(model.joblib + metadata)" as S3Model
+  database "S3 dashboard\n(static hosting)" as S3Web
+}
+
+actor "Người vận hành" as OP
+
+Sim --> IoT : MQTT + TLS :8883\npublish device/{id}/reading
+IoT --> Rule : message khớp topic
+Rule --> LamIn : action: invoke
+
+LamIn --> S3Raw : PUT raw reading\n(quarantine nếu lỗi)
+LamIn --> S3Model : GET model (cold start)
+LamIn --> DDB : PutItem readings,\nanomalies, devices
+LamIn --> Sns : publish {device, ts, score}\n(khi bất thường)
+Sns --> OP : email cảnh báo
+
+OP --> S3Web : HTTPS (trình duyệt)
+S3Web --> Api : GET /devices/... (JS)
+Api --> LamQ : Lambda proxy
+LamQ --> DDB : Query / GetItem
+
+EB --> SFN : định kỳ (Could)
+SFN --> LamRt : start training
+LamRt --> S3Raw : GET dữ liệu bình thường
+LamRt --> S3Model : PUT model mới\n(nếu F1 không tồi hơn)
+
+Tf ..> AWS : tạo / xóa hạ tầng
+Train --> S3Model : model ban đầu
+@enduml

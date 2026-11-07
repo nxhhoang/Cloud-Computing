@@ -1,0 +1,36 @@
+\section{Kết luận}
+
+\subsection{Tổng kết thiết kế}
+
+\begin{itemize}
+    \item Báo cáo đặc tả một hệ thống phát hiện bất thường dữ liệu cảm biến IoT hoàn toàn serverless trên AWS: thu nhận qua IoT Core (MQTT + TLS), xử lý và chấm điểm bằng Lambda, lưu trữ trên DynamoDB và S3, cảnh báo qua SNS, trình bày qua API Gateway và dashboard tĩnh -- mô hình không máy chủ vận hành, chi phí theo mức dùng.
+    \item Bộ dữ liệu SKAB được phân tích kỹ (35 file, 8 kênh, 4 nhóm, $\approx$35\% điểm bất thường) kèm chiến lược dữ liệu rõ ràng: huấn luyện semi-supervised trên dữ liệu bình thường, đánh giá có nhãn so với baseline ngưỡng cố định, và hai chế độ chạy phân biệt (đánh giá đúng trình tự gốc; demo trộn nhiều thiết bị ảo -- hợp lệ vì mô hình chấm điểm từng reading độc lập).
+    \item Các quyết định công nghệ chính đều được so sánh với phương án thay thế: Isolation Forest (nhẹ, chạy được trong Lambda) dù F1 trên leaderboard thấp hơn mô hình deep learning, được bù bằng hybrid detection và quy trình tinh chỉnh; Terraform cho IaC với khả năng destroy sạch sau demo.
+    \end{itemize}
+
+\subsection{Tiêu chí nghiệm thu}
+
+\begin{itemize}
+    \item Chạy simulator thì dữ liệu xuất hiện trên dashboard trong vòng 10 giây.
+    \item Phát lại một file SKAB có bất thường (hoặc chèn thêm một spike) thì hệ thống gắn nhãn đúng và gửi email cảnh báo.
+    \item Báo cáo đánh giá cho thấy kết quả của mô hình so với baseline ngưỡng cố định.
+    \item Triển khai và xóa toàn bộ hạ tầng bằng IaC thành công, không tài nguyên sót.
+\end{itemize}
+
+\subsection{Hạn chế}
+
+\begin{itemize}
+    \item Điểm bất thường được chấm trên từng reading độc lập; hệ thống chưa khai thác tính chuỗi thời gian (mẫu bất thường kéo dài, changepoint) -- cột \texttt{changepoint} của SKAB chưa được sử dụng.
+    \item Bản Core chưa có xác thực người dùng cho dashboard và API (ai có URL đều xem được dữ liệu).
+    \item Hiệu quả mô hình phụ thuộc chất lượng tiền xử lý của dữ liệu giả lập; các glitch cảm biến trong file anomaly-free cần được xử lý cẩn thận khi huấn luyện.
+    \item Việc đánh giá trên dữ liệu trộn lẫn (chế độ demo) không thay thế được đánh giá chuẩn trên dữ liệu gốc.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+    \item Hiện thực các yêu cầu mức Could: huấn luyện lại định kỳ với quản lý phiên bản mô hình (FR-12), dự báo ngắn hạn trên dashboard (FR-13).
+    \item Thêm xác thực và phân quyền bằng Amazon Cognito; WebSocket API để dashboard cập nhật thời gian thực thay vì polling.
+    \item Mở rộng phát hiện bất thường theo chuỗi thời gian (sử dụng cửa sổ trượt, kết hợp cột changepoint của SKAB), so sánh với các mô hình deep learning trên leaderboard.
+    \item Đăng ký thiết bị thật, quản lý thiết bị qua giao diện và cấu hình ngưỡng động; thêm CI/CD cho pipeline hạ tầng.
+\end{itemize}

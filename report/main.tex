@@ -1,0 +1,300 @@
+% FORMAT AND PACKAGES
+% {
+\documentclass[a4paper, 11pt]{article}
+\usepackage{a4wide,amssymb,epsfig,latexsym,multicol,array,hhline,fancyhdr}
+\usepackage{vntex}
+\usepackage{amsmath}
+\usepackage{lastpage}
+\usepackage[lined,boxed,commentsnumbered]{algorithm2e}
+\usepackage{enumerate}
+\usepackage{xcolor}
+\usepackage{graphicx}              % Standard graphics package
+\usepackage{array}
+\usepackage{tabularx, caption}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{graphics}
+\usepackage[a4paper,left=2cm,right=2cm,top=2.6cm,bottom=2.2cm,headheight=40pt,headsep=0.4cm,footskip=0.8cm]{geometry}
+\usepackage{setspace}
+\usepackage{epsfig}
+\usepackage{tikz}
+\usepackage{xfrac}
+\usepackage{bm}
+\usepackage{biblatex}
+\usepackage[colorlinks]{hyperref}
+% \usepackage[acronym,toc]{glossaries}
+% \usepackage[symbols,nogroupskip,nonumberlist]{glossaries-extra}
+\usepackage[
+  sort=none,% no sorting or indexing required
+  abbreviations,% create list of abbreviations
+  symbols,% create list of symbols
+  stylemods,style=list, % set the default glossary style
+  nogroupskip, nonumberlist, nomain
+]{glossaries-extra}
+
+% FORMATTING
+% {
+\DeclareMathOperator{\arccot}{arccot}
+\captionsetup[table]{name=Bảng}
+\captionsetup[figure]{name=Hình}
+\newenvironment{Description}{\list{}{%
+    \let\makelabel\descriptionlabel    % this comes from the original description environment
+    \setlength{\rightmargin}{\leftmargin}% this comes from the original quote environment
+    \setlength{\labelwidth}{0pt}%          this is new
+}}{\endlist}
+
+\addbibresource{citations.bib}
+
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+\usetikzlibrary{arrows,snakes,backgrounds}
+\definecolor{mathblue}{RGB}{0,114,188}
+% \makeatletter  \def\m@th{\mathsurround\z@\color{mathblue}} \makeatother
+% \everymath{\color{mathblue}}
+% \setmathfont[Color=000000]{Arial}
+%\usepackage{pstcol}                 % PSTricks with the standard color package
+\newtheorem{theorem}{{\bf Theorem}}
+\newtheorem{property}{{\bf Property}}
+\newtheorem{proposition}{{\bf Proposition}}
+\newtheorem{corollary}[proposition]{{\bf Corollary}}
+\newtheorem{lemma}[proposition]{{\bf Lemma}}
+
+\AtBeginDocument{\renewcommand{\listfigurename}{Danh sách hình ảnh}}
+\AtBeginDocument{\renewcommand{\listtablename}{Danh sách bảng}}
+\AtBeginDocument{\renewcommand*\contentsname{Mục lục}}
+\AtBeginDocument{\renewcommand*\refname{References}}
+%\usepackage{fancyhdr}
+
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+  \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+      \put(0,-8){\includegraphics[width=8mm, height=8mm]{image/hcmut.png}}
+      %\put(0,-8){\epsfig{width=10mm,figure=hcmut.eps}}
+    \end{picture}&
+    %\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
+    \begin{tabular}{l}
+      \textbf{\bf \ttfamily Trường Đại học Bách khoa - ĐHQG-HCM}\\
+      \textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật Máy tính}
+    \end{tabular}
+  \end{tabular}
+}
+\fancyhead[R]{
+  \begin{tabular}{l}
+    \tiny \bf \\
+    \tiny \bf
+\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily Bài tập lớn Cloud Computing (CO3141) - Năm học 2026 - 2027}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\makeatletter
+\newcounter {subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}%
+  {1.5ex\@plus .2ex}%
+{\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
+% \def\m@th{\mathsurround\z@\color{mathblue}}
+\makeatother
+% }
+% }
+
+% ACRONYMS & SYMBOLS
+% {
+% \makeglossaries
+\setabbreviationstyle{long-short}
+\newabbreviation{iot}{IoT}{Internet of Things}
+\newabbreviation{mqtt}{MQTT}{Message Queuing Telemetry Transport}
+\newabbreviation{iac}{IaC}{Infrastructure as Code}
+\newabbreviation{ml}{ML}{Machine Learning}
+\newabbreviation{api}{API}{Application Programming Interface}
+\newabbreviation{tls}{TLS}{Transport Layer Security}
+\newabbreviation{f1}{F1}{F-score: trung bình điều hòa của Precision và Recall}
+\newabbreviation{dlq}{DLQ}{Dead-Letter Queue}
+\newabbreviation{ts}{TS}{Timestamp}
+
+% }
+
+% Code listing
+\usepackage{listings}
+% \usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen},
+  keywordstyle=\color{magenta},
+  numberstyle=\tiny\color{codegray},
+  stringstyle=\color{codepurple},
+  basicstyle=\ttfamily\footnotesize,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=5pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2
+}
+
+\lstset{style=mystyle}
+%
+
+% Float [H]
+\usepackage{float}
+%
+
+% DOCUMENT
+\setlength{\emergencystretch}{6em}
+\begin{document}
+
+% TITLE PAGE
+\begin{titlepage}
+  \begin{center}
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+    TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+    KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+  \end{center}
+
+  \vspace{1cm}
+
+  \begin{figure}[h!]
+    \begin{center}
+      \includegraphics[width=3cm]{image/hcmut.png}
+    \end{center}
+  \end{figure}
+
+  \vspace{1cm}
+
+  \begin{center}
+    \begin{tabular}{@{}c@{}}
+      \multicolumn{1}{@{}l@{}}{\textbf{{\Large MÔN HỌC CLOUD COMPUTING}}} \\
+      ~~                                                                   \\
+      \hline
+      \\
+      \multicolumn{1}{@{}l@{}}{\textbf{{\Large Bài tập lớn (CO3141)}}}                    \\
+      \\
+      \textbf{\textit{\LARGE\shortstack{Hệ thống phát hiện bất thường IoT\\[2pt] Serverless trên AWS}}} \\
+      \\
+      {\large \textit{Serverless IoT Anomaly Detection on AWS}} \\
+      \\
+      \hline
+    \end{tabular}
+  \end{center}
+
+  \vspace{1cm}
+
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{rl}
+      \hspace{3 cm}\textbf{Giảng viên hướng dẫn}:
+      & Thoại Nam        \\
+
+      &                                                                       \\[10pt]
+      \textbf{Sinh viên thực hiện}: & Nguyễn Xuân Huy Hoàng - 2311070 \\
+      & Trần Vĩnh Dũng - 2310574 \\
+      & Lê Công Vinh - 2313912 \\
+    \end{tabular}
+  \end{table}
+
+  \vspace{3cm}
+
+  \begin{center}
+    {\footnotesize THÀNH PHỐ HỒ CHÍ MINH, 11/2026}
+  \end{center}
+\end{titlepage}
+
+\pagebreak
+\tableofcontents
+\pagebreak
+
+% % Glossaries
+% % {}
+% \printunsrtglossary[type={symbols}, title={Danh sách ký hiệu}]
+% \printunsrtglossary[type={abbreviations}, title={Danh sách từ viết tắt}]
+\pagebreak
+\listoffigures
+\listoftables
+\pagebreak
+\addcontentsline{toc}{section}{\listfigurename}
+\addcontentsline{toc}{section}{\listtablename}
+
+% }
+
+% Member list
+\section*{Danh sách thành viên \& phân công}
+\addcontentsline{toc}{section}{Danh sách thành viên \& phân công}
+\begin{center}
+  \begin{table}[h]
+    \centering
+    \begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{3.4cm}|>{\centering\arraybackslash}m{1.7cm}|m{7.2cm}|>{\centering\arraybackslash}m{1.9cm}|}
+      \hline
+      \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \multicolumn{1}{c|}{\textbf{Phân công}} & \textbf{\% hoàn thành} \\
+      \hline
+      1 & Lê Công Vinh & 2313912 &
+      - Section 1, 2 (Giới thiệu, tổng quan dự án và dataset SKAB) \newline
+      - Section 3 (Yêu cầu chức năng, use case) \newline
+      - Section 5.3 (Các luồng chính, sequence diagrams) \newline
+      - Section 7 (Kết luận)
+      & 100\% \\
+      \hline
+      2 & Nguyễn Xuân Huy Hoàng & 2311070 &
+      - Section 4 (Yêu cầu phi chức năng) \newline
+      - Section 5.1, 5.2, 5.4, 5.5 (Kiến trúc tổng thể, mô hình dữ liệu, góc nhìn triển khai, thiết kế API) \newline
+      - Diagrams (PlantUML) và quy trình render
+      & 100\% \\
+      \hline
+      3 & Trần Vĩnh Dũng & 2310574 &
+      - Section 6 (Lựa chọn công nghệ, so sánh các phương án) \newline
+      - Thử nghiệm mô hình phát hiện bất thường trên SKAB \newline
+      - Rà soát tài liệu AWS
+      & 100\% \\
+      \hline
+    \end{tabular}
+    \caption{\label{table1}Danh sách thành viên \& phân công}
+  \end{table}
+\end{center}
+
+\pagebreak
+
+\pagebreak
+\input{text/introduction.tex}
+\pagebreak
+\input{text/project-overview.tex}
+\pagebreak
+\input{text/functional-requirements.tex}
+\pagebreak
+\input{text/non-functional-requirements.tex}
+\pagebreak
+\input{text/tech-stack.tex}
+\pagebreak
+\input{text/system-architecture.tex}
+\pagebreak
+\input{text/conclusion.tex}
+
+% REFERENCES
+\pagebreak
+\nocite{*}
+\printbibliography[
+  heading=bibintoc,
+  title={Tài liệu tham khảo}
+]
+\end{document}

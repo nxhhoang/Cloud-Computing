@@ -1,0 +1,11 @@
+skinparam sequence {
+  LifeLineBorderColor #757575
+  ParticipantBackgroundColor #E3F2FD
+  ParticipantBorderColor #1565C0
+  GroupBackgroundColor #ECEFF1
+}
+skinparam database {
+  BackgroundColor #FFF3E0
+  BorderColor #E65100
+}
+autonumber

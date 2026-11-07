@@ -1,0 +1,176 @@
+\section{Kiến trúc hệ thống}
+
+\subsection{Kiến trúc tổng thể}
+
+Hệ thống theo phong cách \textbf{event-driven serverless}: không có một đơn vị triển khai ứng dụng truyền thống; mỗi bước xử lý là một dịch vụ managed của AWS được nối với nhau bằng sự kiện (message MQTT, invocation, object event, lịch trình). Cách tiếp cận này phù hợp driving characteristics của đề tài:
+
+\begin{itemize}
+    \item \textbf{Elasticity:} tải giả lập (2 reading/giây) và cả tải lớn hơn nhiều đều được IoT Core và Lambda tự co giãn, không cần cấu hình máy chủ.
+    \item \textbf{Chi phí:} toàn bộ dịch vụ tính phí theo mức dùng; khi không chạy demo, chi phí gần bằng 0 (chỉ lưu trữ S3).
+    \item \textbf{Khả năng vận hành:} không cần vá hệ điều hành, không quản lý máy chủ ảo; mọi thành phần đều có log/metric trên CloudWatch.
+\end{itemize}
+
+Đổi lại, hệ thống phải thiết kế cẩn thận hai điểm yếu của kiến trúc phân tán: \emph{độ trễ chuỗi} (mỗi nhảy thêm một dịch vụ) -- được kiểm soát bằng mục tiêu NFR-01 (10 giây end-to-end); và \emph{xử lý lỗi phân tán} (một thành phần lỗi không làm ngắt pipeline) -- được giải quyết bằng retry của AWS SDK, quarantine reading sai định dạng và on-failure destination của Lambda (NFR-07).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{image/arch/architecture.pdf}
+    \caption{Sơ đồ thành phần của hệ thống}
+    \label{fig:arch-component}
+\end{figure}
+
+Sơ đồ~\ref{fig:arch-component} thể hiện hai cụm chính: (i) \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; (ii) \textbf{vòng huấn luyện lại} (mức Could) từ EventBridge qua Step Functions đến hàm huấn luyện, đọc dữ liệu thô trên S3 và ghi phiên bản mô hình mới. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
+
+\subsection{Mô hình dữ liệu}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{image/arch/erd.pdf}
+    \caption{Mô hình dữ liệu (DynamoDB và bố cục S3)}
+    \label{fig:arch-erd}
+\end{figure}
+
+Dữ liệu gần đây nằm trong DynamoDB với ba bảng, khóa theo mẫu truy cập của dashboard:
+
+\begin{itemize}
+    \item \texttt{readings}: partition key \texttt{device\_id}, sort key \texttt{ts}; thuộc tính gồm \texttt{metrics} (map 8 kênh), \texttt{score}, \texttt{label} và \texttt{ttl} -- TTL tự xóa item quá hạn (mặc định 7 ngày), chỉ giữ ``dữ liệu gần đây'' như yêu cầu FR-04.
+    \item \texttt{anomalies}: cùng lược khóa; lưu sự kiện bất thường kèm điểm số và snapshot metrics (FR-06).
+    \item \texttt{devices}: partition key \texttt{device\_id}; theo dõi \texttt{last\_seen} và \texttt{status} (online/stale) để dashboard hiển thị trạng thái từng thiết bị (FR-09).
+\end{itemize}
+
+Dữ liệu thô (data lake) và mô hình nằm trên S3: bucket \emph{raw} lưu mọi reading JSON theo key \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/\{ts\}.json} cùng prefix \texttt{quarantine/} cho reading sai định dạng; bucket \emph{model} lưu \texttt{model-\{version\}.joblib} kèm metadata JSON (chỉ số F1, ngày huấn luyện, phạm vi chuẩn hóa). Việc tách hai bucket giúp vòng đời khác nhau: raw giữ lâu bằng lifecycle policy chuyển storage class, model versioning để rollback.
+
+\subsection{Các luồng chính}
+
+\subsubsection{Thu nhận và phát hiện bất thường}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{image/arch/seq-ingest.pdf}
+    \caption{Sequence diagram: thu nhận reading và phát hiện bất thường}
+    \label{fig:seq-ingest}
+\end{figure}
+
+\begin{enumerate}
+    \item Simulator kết nối endpoint IoT Core bằng MQTT qua TLS với chứng chỉ X.509 của thiết bị, publish reading JSON lên topic \texttt{device/\{id\}/reading} (FR-01).
+    \item IoT Rule khớp topic bằng \texttt{SELECT * FROM 'device/+/reading'}, invoke Lambda ingest với message là event (FR-02).
+    \item Lambda kiểm tra schema: đủ \texttt{device\_id}, \texttt{ts} ISO-8601, 8 kênh là số (FR-03). Reading hợp lệ đi tiếp; reading sai được ghi log và lưu vào prefix \texttt{quarantine/} trên S3.
+    \item Lambda lưu bản thô của mọi reading hợp lệ lên S3 (FR-04), nạp mô hình \texttt{.joblib} từ bucket model ở lần gọi đầu (cold start) và cache trong biến toàn cục của container.
+    \item Lambda tính điểm bất thường bằng Isolation Forest kết hợp luật ngưỡng, gán nhãn normal/anomaly (FR-05), PutItem vào bảng \texttt{readings} (FR-04).
+    \item Nếu anomalous: PutItem vào bảng \texttt{anomalies} (FR-06) và publish thông điệp \{device, ts, score\} vào topic SNS (FR-07); SNS push email cảnh báo tới người vận hành đã subscribe.
+\end{enumerate}
+
+\subsubsection{Dashboard truy vấn dữ liệu}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{image/arch/seq-dashboard.pdf}
+    \caption{Sequence diagram: dashboard truy vấn dữ liệu}
+    \label{fig:seq-dashboard}
+\end{figure}
+
+\begin{enumerate}
+    \item Trình duyệt tải giao diện tĩnh (HTML/JS + Chart.js) từ S3 website hosting (hoặc qua CloudFront) (FR-09).
+    \item Ứng dụng web gọi \texttt{GET /devices} lấy danh sách thiết bị và trạng thái; tiếp tục gọi \texttt{GET /devices/\{id\}/readings?from\&to} cho thiết bị đang chọn.
+    \item API Gateway kiểm tra route/CORS, chuyển request tới Lambda query dưới dạng proxy event (FR-08).
+    \item Lambda query thực hiện \texttt{Query} DynamoDB theo partition key và khoảng sort key, trả danh sách reading kèm \texttt{label} và \texttt{score} dạng JSON.
+    \item Giao diện vẽ biểu đồ từng kênh cảm biến, tô đậm điểm \texttt{label=anomaly}; gọi \texttt{GET /devices/\{id\}/anomalies} để hiển thị danh sách bất thường gần đây và tự làm mới theo chu kỳ.
+\end{enumerate}
+
+\subsubsection{Huấn luyện lại mô hình (mức Could)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{image/arch/seq-retrain.pdf}
+    \caption{Sequence diagram: huấn luyện lại mô hình định kỳ (FR-12)}
+    \label{fig:seq-retrain}
+\end{figure}
+
+\begin{enumerate}
+    \item EventBridge kích hoạt theo lịch (ví dụ mỗi tuần) một state machine của Step Functions.
+    \item Step Functions gọi hàm huấn luyện: đọc dữ liệu thô ``bình thường'' từ bucket raw (reading có \texttt{label=normal}) và metadata của mô hình hiện tại.
+    \item Hàm huấn luyện Isolation Forest mới, đánh giá F1 trên tập đánh giá chuẩn.
+    \item Nếu F1 mới không tồi hơn F1 của mô hình đang dùng: lưu \texttt{model-\{version+1\}.joblib} và metadata lên bucket model; ngược lại chỉ ghi log kết quả, giữ nguyên mô hình cũ.
+    \item Hàm ghi custom metric \texttt{f1\_score} lên CloudWatch; Step Functions kết thúc với trạng thái thành công/thất bại (thất bại liên tục kích hoạt alarm qua SNS).
+\end{enumerate}
+
+\subsection{Góc nhìn triển khai}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{image/arch/deployment.pdf}
+    \caption{Sơ đồ triển khai}
+    \label{fig:arch-deployment}
+\end{figure}
+
+Hình~\ref{fig:arch-deployment} thể hiện hai vùng triển khai: \textbf{máy phát triển} chạy simulator, script huấn luyện ban đầu và Terraform CLI; \textbf{AWS region} chứa toàn bộ hạ tầng -- các tài nguyên được liệt kê trong Bảng~\ref{tab:deploy-services}. Simulator nối ra internet qua MQTT TLS cổng 8883; trình duyệt của người vận hành tải dashboard từ endpoint S3/CloudFront và gọi REST API qua HTTPS.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|p{8.4cm}|}
+\hline
+\textbf{Dịch vụ} & \textbf{Loại} & \textbf{Vai trò trong hệ thống} \\
+\hline
+IoT Core & Managed & Endpoint MQTT, thing + chứng chỉ X.509, IoT Rule SQL. \\
+\hline
+Lambda (ingest) & FaaS & Kiểm tra định dạng, chấm điểm, ghi DynamoDB/S3, publish SNS. \\
+\hline
+Lambda (query) & FaaS & Xử lý REST API đọc dữ liệu cho dashboard. \\
+\hline
+DynamoDB & NoSQL & Ba bảng readings, anomalies, devices (chế độ on-demand). \\
+\hline
+S3 & Object storage & Bucket raw (data lake + quarantine), bucket model (versioning), bucket dashboard (static hosting). \\
+\hline
+SNS & Pub/sub & Topic \texttt{anomaly-alerts} gửi email cảnh báo. \\
+\hline
+API Gateway & API managed & REST API, CORS, throttle; tích hợp Lambda proxy. \\
+\hline
+EventBridge + Step Functions & Orchestration & Lịch huấn luyện lại, workflow có kiểm soát lỗi (FR-12). \\
+\hline
+CloudWatch & Giám sát & Log group từng hàm, metric, alarm; budget alert qua SNS. \\
+\hline
+IAM & Bảo mật & Role theo least privilege cho từng Lambda, policy cho từng thiết bị IoT. \\
+\hline
+\end{tabular}
+\caption{Các tài nguyên AWS của hệ thống}
+\label{tab:deploy-services}
+\end{table}
+
+\subsection{Thiết kế API}
+
+Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query xử lý; đặc tả đầy đủ (tham số, mã lỗi, ví dụ response) nằm trong tài liệu \texttt{API.md} kèm báo cáo. Tóm tắt:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|p{8.4cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\
+\hline
+GET & \texttt{/devices} & Danh sách thiết bị kèm trạng thái (online/stale) và last reading. \\
+\hline
+GET & \texttt{/devices/\{id\}/readings/latest} & Reading mới nhất của một thiết bị. \\
+\hline
+GET & \texttt{/devices/\{id\}/readings} & Lịch sử reading theo khoảng thời gian \texttt{from}, \texttt{to}, có phân trang \texttt{limit}/\texttt{next}. \\
+\hline
+GET & \texttt{/devices/\{id\}/anomalies} & Danh sách sự kiện bất thường theo khoảng thời gian. \\
+\hline
+GET & \texttt{/health} & Kiểm tra sức khỏe API. \\
+\hline
+\end{tabular}
+\caption{Tóm tắt REST API}
+\label{tab:api-summary}
+\end{table}
+
+Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
+\begin{lstlisting}[language={},numbers=none]
+{"device_id": "dev-01",
+ "items": [
+   {"ts": "2026-10-09T10:00:00Z",
+    "metrics": {"Current": 1.6, "Pressure": 0.05, "...": "..."},
+    "score": 0.62, "label": "anomaly"}],
+ "next_token": null}
+\end{lstlisting}
+
+Các lỗi trả về theo RFC chuẩn: \texttt{400} (tham số không hợp lệ), \texttt{404} (thiết bị không tồn tại), \texttt{429} (vượt throttle), \texttt{500} (lỗi phía Lambda/DynamoDB); nội dung lỗi dạng \texttt{\{"error": "...", "request\_id": "..."\}} để đối chiếu log CloudWatch.

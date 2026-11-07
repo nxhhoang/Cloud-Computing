@@ -1,0 +1,41 @@
+\section{Giới thiệu}
+
+\subsection{Bối cảnh}
+
+Hệ thống vạn vật kết nối Internet (\gls{iot}) ngày càng phổ biến: các cảm biến rung động, dòng điện, áp suất, nhiệt độ được gắn trên máy móc và liên tục tạo ra các chuỗi thời gian đa biến. Một trong những bài toán trung tâm của giám sát tình trạng thiết bị là \textbf{phát hiện bất thường (anomaly detection)}: nhận diện sớm các điểm dữ liệu lệch khỏi chế độ vận hành bình thường để cảnh báo kịp thời trước khi hư hỏng lan rộng, ví dụ bơm nước bị mất cân bằng rotor, rò rỉ chất lỏng hay hiện tượng cavitation.
+
+Triển khai một hệ thống giám sát kiểu này theo cách truyền thống đòi hỏi máy chủ luôn trực tuyến, tự vận hành message broker, cơ sở dữ liệu và dịch vụ cảnh báo -- chi phí và khối lượng công việc vận hành lớn trong khi tải hệ thống lại không đồng đều. \textbf{Mô hình serverless trên cloud computing} cho phép chuyển gánh nặng vận hành sang nhà cung cấp: các dịch vụ được quản lý hoàn toàn (managed), tự co giãn theo mức dùng và tính phí theo lượng tài nguyên thực tiêu thụ. Với một đề tài mang tính học tập và demo, đây là mô hình phù hợp để xây dựng trọn vẹn một pipeline xử lý dữ liệu cảm biến mà không cần phần cứng thật.
+
+Để thay thế thiết bị vật lý, dự án sử dụng bộ dữ liệu công khai \textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab} -- dữ liệu cảm biến đa biến từ testbed bơm nước tuần hoàn có kèm nhãn bất thường. Một chương trình giả lập (simulator) phát lại dữ liệu này qua giao thức MQTT như thể đó là các thiết bị thật, tạo đầu vào cho toàn bộ pipeline trên AWS.
+
+\subsection{Mục tiêu của đề tài}
+
+Mục tiêu chung là xây dựng một \textbf{hệ thống phát hiện bất thường dữ liệu cảm biến hoàn toàn trên AWS theo kiến trúc serverless}: nhận dữ liệu từ thiết bị (giả lập), chấm điểm bất thường bằng mô hình học máy đã huấn luyện, lưu trữ, gửi cảnh báo và hiển thị kết quả trên dashboard web. Các mục tiêu cụ thể:
+
+\begin{itemize}
+    \item \textbf{Thu nhận dữ liệu:} nhận reading đa biến (8 kênh) từ nhiều thiết bị ảo qua MQTT với bảo mật TLS và chứng chỉ X.509.
+    \item \textbf{Phát hiện bất thường:} kiểm tra định dạng, chấm điểm từng reading bằng mô hình học máy (Isolation Forest) kết hợp luật ngưỡng, gán nhãn normal/anomaly.
+    \item \textbf{Lưu trữ:} dữ liệu gần đây và sự kiện bất thường trong DynamoDB; dữ liệu thô và mô hình trong S3.
+    \item \textbf{Cảnh báo:} gửi email qua SNS khi phát hiện bất thường, kèm thiết bị, thời điểm và điểm số.
+    \item \textbf{Dashboard:} REST API (API Gateway + Lambda) và giao diện web tĩnh hiển thị biểu đồ theo thời gian, đánh dấu điểm bất thường và trạng thái từng thiết bị.
+    \item \textbf{Vận hành:} hạ tầng được khai báo bằng Infrastructure as Code (Terraform), triển khai và xóa sạch bằng một lệnh; chi phí nằm trong AWS Free Tier với budget alert.
+\end{itemize}
+
+\subsection{Phạm vi của đề tài}
+
+\begin{itemize}
+    \item \textbf{Trong phạm vi (bản Core):} pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard như trên; simulator phát lại dataset SKAB với ít nhất 3 thiết bị ảo; huấn luyện mô hình offline và đánh giá bằng precision, recall, F1 so với baseline ngưỡng cố định; toàn bộ hạ tầng tạo/xóa được bằng IaC.
+    \item \textbf{Mở rộng (mức Could):} huấn luyện lại định kỳ bằng EventBridge và Step Functions với quản lý phiên bản mô hình; dự báo ngắn hạn cho một metric.
+    \item \textbf{Ngoài phạm vi:} thiết bị IoT thật, đăng nhập và phân quyền người dùng cuối (Cognito), quản lý thiết bị qua giao diện, cấu hình ngưỡng động, CI/CD, WebSocket thời gian thực, triển khai production với tên miền riêng.
+\end{itemize}
+
+\subsection{Cấu trúc báo cáo}
+
+Báo cáo gồm 7 phần chính: (1) Giới thiệu; (2) Tổng quan dự án và bộ dữ liệu SKAB, bao gồm chiến lược huấn luyện -- đánh giá; (3) Yêu cầu chức năng kèm use case; (4) Yêu cầu phi chức năng; (5)~Lựa chọn công nghệ kèm lý do và phương án thay thế; (6) Kiến trúc hệ thống với các sơ đồ thành phần, triển khai, dữ liệu và sequence diagram; (7) Kết luận. Thiết kế chi tiết các REST API được tách riêng trong tài liệu \texttt{API.md} kèm báo cáo.
+
+\subsection*{Những nội dung có sử dụng AI hỗ trợ}
+
+\begin{itemize}
+    \item Trợ lý lập trình AI (Claude Code và các công cụ tương tự) được sử dụng để hỗ trợ tìm hiểu tài liệu dịch vụ AWS, soạn thảo tài liệu thiết kế (báo cáo, \texttt{API.md}) và vẽ các sơ đồ PlantUML.
+    \item Nhóm xác định yêu cầu, quyết định thiết kế, rà soát và hiệu đính toàn bộ nội dung do AI hỗ trợ trước khi đưa vào báo cáo.
+\end{itemize}

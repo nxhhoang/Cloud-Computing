@@ -1,0 +1,62 @@
+@startuml
+!include diagrams/style.iuml
+!include diagrams/uc-legend.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 8
+skinparam ranksep 60
+
+actor "Người vận hành" as OP
+actor "Nhà phát triển" as DEV
+actor "Thiết bị ảo\n(Simulator)" as SIM
+
+rectangle "Hệ thống phát hiện bất thường IoT serverless" {
+  package "Thu nhận dữ liệu" {
+    usecase "Phát reading qua MQTT" as UC1
+    usecase "Kiểm tra định dạng reading" as UC2
+  }
+  package "Phát hiện và lưu trữ" {
+    usecase "Chấm điểm bất thường" as UC3
+    usecase "Lưu reading gần đây (DynamoDB)" as UC4
+    usecase "Lưu dữ liệu thô (S3)" as UC5
+    usecase "Lưu sự kiện bất thường" as UC6
+    usecase "Gửi cảnh báo email" as UC7
+  }
+  package "Dashboard" {
+    usecase "Xem biểu đồ theo thời gian" as UC8
+    usecase "Xem danh sách bất thường" as UC9
+    usecase "Xem trạng thái thiết bị" as UC10
+  }
+  package "Huấn luyện mô hình" {
+    usecase "Huấn luyện mô hình offline" as UC11
+    usecase "Đăng ký phiên bản mô hình (S3)" as UC12
+    usecase "Huấn luyện lại định kỳ" as UC13 <<Should>>
+    usecase "Dự báo ngắn hạn" as UC14 <<Should>>
+  }
+  package "Vận hành hệ thống" {
+    usecase "Triển khai hạ tầng bằng IaC" as UC15
+    usecase "Chạy / cấu hình simulator" as UC16
+    usecase "Xem log, giám sát (CloudWatch)" as UC17
+  }
+}
+
+SIM --> UC1
+UC1 ..> UC2 : <<include>>
+UC2 ..> UC3 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC3 ..> UC5 : <<include>>
+UC3 ..> UC7 : <<extend>>\n(khi bất thường)
+UC7 ..> UC6 : <<include>>
+
+OP --> UC7
+OP --> UC8
+OP --> UC9
+OP --> UC10
+
+DEV --> UC11
+DEV --> UC15
+DEV --> UC16
+DEV --> UC17
+UC11 ..> UC12 : <<include>>
+UC13 ..> UC11 : <<extend>>
+@enduml

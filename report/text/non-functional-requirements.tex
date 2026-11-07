@@ -1,0 +1,62 @@
+\section{Yêu cầu phi chức năng}
+
+Các yêu cầu phi chức năng được cụ thể hóa thành chỉ tiêu đo được. Báo cáo được viết ở giai đoạn thiết kế nên cột \textit{Trạng thái} của mọi yêu cầu hiện ở mức \textit{Thiết kế}; cột này sẽ được cập nhật thành \textit{Đã hiện thực} hoặc \textit{Một phần} sau khi hệ thống hoàn thiện và kiểm chứng.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\nfrhead}{\hline
+\textbf{ID} & \textbf{Yêu cầu} & \textbf{Chỉ tiêu đo được} & \textbf{Cách kiểm chứng} & \textbf{Trạng thái} \\
+\hline}
+\newenvironment{nfrtable}{\longtable{|Y{\dimexpr0.13\linewidth-2\tabcolsep\relax}|Y{\dimexpr0.19\linewidth-2\tabcolsep\relax}|Y{\dimexpr0.29\linewidth-2\tabcolsep\relax}|Y{\dimexpr0.27\linewidth-2\tabcolsep\relax}|Y{\dimexpr0.105\linewidth-2\tabcolsep\relax}|}
+\nfrhead
+\endfirsthead
+\nfrhead
+\endhead}{\endlongtable}
+
+\subsection{Hiệu năng}
+
+\begin{nfrtable}
+\texttt{NFR-01} & Độ trễ end-to-end thấp. & Từ lúc simulator publish reading đến khi kết quả bất thường hiển thị trên dashboard không quá 10 giây (mục tiêu). & Chèn \texttt{sent\_at} vào reading; đo chênh lệch với thời điểm hiển thị trên dashboard, lấy trung vị trên 100 reading. & Thiết kế \\
+\hline
+\texttt{NFR-02} & Thông lượng giả lập tối thiểu. & Xử lý ít nhất 10 thiết bị ảo, mỗi thiết bị 1 reading mỗi 5 giây (2 reading/giây), không mất dữ liệu; thiết bị thừa dùng lại file SKAB với độ lệch thời gian khác nhau. & Chạy 10 simulator song song trong 10 phút; đối chiếu số reading trong DynamoDB với số dòng đã phát. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\subsection{Bảo mật}
+
+\begin{nfrtable}
+\texttt{NFR-03} & Bảo mật truyền dữ liệu và quyền truy cập. & Kết nối MQTT dùng TLS và chứng chỉ thiết bị X.509; IAM theo nguyên tắc least privilege (Lambda role chỉ có quyền PutItem/Query DynamoDB, Publish SNS, GetObject S3 model); không đưa khóa hay bí mật vào mã nguồn. & Rà soát IoT policy theo từng thing; kiểm tra trust policy và policy JSON của từng role; quét secret trong mã nguồn. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\subsection{Chi phí}
+
+\begin{nfrtable}
+\texttt{NFR-04} & Chi phí nằm trong ngân sách nhỏ. & Ưu tiên dịch vụ serverless tính theo mức dùng trong AWS Free Tier; có budget alert qua SNS khi chi phí vượt ngưỡng; toàn bộ tài nguyên dọn được sau demo. & Thiết lập AWS Budgets với ngưỡng cảnh báo; \texttt{terraform destroy} và kiểm tra Billing console còn bucket/tài nguyên nào sót. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\subsection{Quan sát và giám sát}
+
+\begin{nfrtable}
+\texttt{NFR-05} & Log và metric xem được tập trung. & Log của Lambda (reading sai định dạng, lỗi AWS SDK) và IoT Core (lỗi kết nối, vi phạm policy) xem được trên CloudWatch; có dashboard tổng quan và alarm khi lỗi tăng bất thường. & Logs Insights truy vấn log group của từng hàm; tạo metric filter cho \texttt{invalid reading}; kiểm tra alarm chuyển trạng thái ALARM. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\subsection{Khả năng bảo trì}
+
+\begin{nfrtable}
+\texttt{NFR-06} & Dự án vận hành được lại từ đầu. & Mã nguồn có README hướng dẫn triển khai hạ tầng (terraform), chạy simulator và huấn luyện mô hình; các bước lặp lại được, không thao tác thủ công trên console. & Thực hiện lại toàn bộ theo README trên một AWS account sạch. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\subsection{Độ tin cậy}
+
+\begin{nfrtable}
+\texttt{NFR-07} & Lỗi của một reading không ảnh hưởng các reading khác. & Reading sai định dạng được ghi log, lưu riêng (quarantine) và bị bỏ qua; lời gọi hàm lỗi được retry/isolate, không làm dừng pipeline. & Chèn 5\% reading lỗi định dạng vào simulator; xác nhận các reading hợp lệ vẫn được xử lý và hiển thị. & Thiết kế \\
+\hline
+\end{nfrtable}
+
+\endgroup

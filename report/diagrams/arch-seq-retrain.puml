@@ -1,0 +1,33 @@
+@startuml
+!include diagrams/style.iuml
+!include diagrams/seq-style.iuml
+
+participant "EventBridge\n(lịch định kỳ)" as EB
+participant "Step Functions" as SFN
+participant "Lambda retrain" as LAM
+database "S3\n(raw, model)" as S3
+participant "CloudWatch" as CW
+
+EB -> SFN : kích hoạt theo lịch\n(ví dụ mỗi tuần)
+SFN -> LAM : start training job
+
+LAM -> S3 : GET dữ liệu bình thường\n(raw, label=normal)
+LAM -> S3 : GET metadata model hiện tại
+LAM -> LAM : huấn luyện Isolation Forest mới
+LAM -> LAM : đánh giá F1 trên tập chuẩn
+
+alt F1 mới >= F1 hiện tại
+  LAM -> S3 : PUT model-{version+1}.joblib\n+ metadata JSON
+  SFN -> CW : custom metric f1_score
+  SFN -> SFN : kết thúc (thành công)
+else F1 mới < F1 hiện tại
+  LAM -> LAM : log kết quả,\ngiữ nguyên model cũ
+  SFN -> CW : custom metric f1_score
+  SFN -> SFN : kết thúc (không thay model)
+end
+
+note over CW
+  Nếu state machine thất bại liên tục,
+  CloudWatch alarm gửi cảnh báo qua SNS.
+end note
+@enduml

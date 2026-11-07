@@ -1,0 +1,45 @@
+\section{Lựa chọn công nghệ}
+
+Tiêu chí lựa chọn: (i) đáp ứng các yêu cầu Must với kiến trúc \textbf{serverless-first} -- không vận hành máy chủ, trả phí theo mức dùng; (ii) nằm trong AWS Free Tier hoặc ngân sách nhỏ; (iii) công cụ trưởng thành, tài liệu đầy đủ; (iv) toàn bộ hạ tầng khai báo được bằng IaC.
+
+\renewcommand{\arraystretch}{1.2}
+
+\begin{longtable}{|p{\dimexpr0.16\linewidth-2\tabcolsep\relax}|p{\dimexpr0.2\linewidth-2\tabcolsep\relax}|p{\dimexpr0.37\linewidth-2\tabcolsep\relax}|p{\dimexpr0.23\linewidth-2\tabcolsep\relax}|}
+\hline
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do} & \textbf{Phương án thay thế} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do} & \textbf{Phương án thay thế} \\
+\hline
+\endhead
+Nền tảng cloud & AWS & Hệ sinh thái IoT + serverless + ML trưởng thành; Free Tier rộng; giới hạn chi phí dễ thiết lập & GCP, Azure \\
+\hline
+Thu nhận dữ liệu & AWS IoT Core (MQTT) & Managed MQTT broker kèm registry, chứng chỉ X.509 và Rules Engine; tính phí theo message & Mosquitto trên EC2, Azure IoT Hub \\
+\hline
+Xử lý sự kiện & AWS Lambda & FaaS chạy theo event, tự scale, Free Tier 1 triệu request/tháng; đủ sức tải model scikit-learn & EC2 + service, ECS/Fargate \\
+\hline
+CSDL gần đây & Amazon DynamoDB (on-demand) & NoSQL key-value khớp mẫu truy cập (thiết bị + thời gian); độ trễ ms; không quản trị & RDS PostgreSQL, Timestream \\
+\hline
+Lưu trữ thô, mô hình & Amazon S3 & Object storage bền 11 số 9, giá rẻ, phục vụ cả data lake và lưu model & EBS, DynamoDB cho toàn bộ \\
+\hline
+Cảnh báo & Amazon SNS & Pub/sub email managed, fan-out, tích hợp CloudWatch alarm & SES trực tiếp, email server tự dựng \\
+\hline
+API & Amazon API Gateway & REST API managed, CORS, throttling, tích hợp Lambda proxy & Application Load Balancer + Lambda \\
+\hline
+Dashboard & Web tĩnh (HTML/JS + Chart.js) trên S3, tùy chọn CloudFront & SPA tĩnh không cần server; chi phí gần bằng 0; HTTP API đã có sẵn & Amplify Hosting, EC2 + Nginx \\
+\hline
+Mô hình ML & scikit-learn Isolation Forest & Nhẹ, chạy được trong Lambda; semi-supervised không cần nhãn huấn luyện~\cite{liu2008isolation} & T\textsuperscript{2}+Q (PCA), Autoencoder, SageMaker \\
+\hline
+IaC & Terraform & Declarative, file state quản lý hạ tầng, module hóa, provider AWS trưởng thành & AWS CDK, CloudFormation \\
+\hline
+Simulator & Python + Eclipse Paho & Client MQTT chuẩn, dễ cấu hình TLS/chứng chỉ, cùng ngôn ngữ với phần còn lại của dự án & Node.js mqtt.js \\
+\hline
+\caption{Tóm tắt lựa chọn công nghệ}
+\end{longtable}
+
+\textbf{Nền tảng cloud.} Cả ba nền tảng lớn đều đáp ứng nhu cầu cơ bản, nhưng AWS có hệ sinh thái dịch vụ IoT -- serverless khớp nhất với luồng của đề tài (IoT Core là managed MQTT broker bản địa, Rules Engine chuyển tiếp thẳng sang Lambda không cần thêm thành phần trung gian) và Free Tier của các dịch vụ serverless (Lambda, DynamoDB, SNS, API Gateway) đủ cho quy mô demo. GCP từng có Cloud IoT Core nhưng đã ngừng cung cấp từ 2023, nên không còn phương án tương đương một bước. \medskip
+
+\textbf{Phát hiện bất thường.} Trên leaderboard outlier của SKAB, các mô hình deep learning (Conv-AE 0,78; LSTM-AE 0,74; MSCRED 0,36) và thống kê truyền thống (MSET 0,78; T\textsuperscript{2}+Q dựa trên PCA 0,76)~\cite{hotelling1931} đạt F1 cao hơn Isolation Forest ($\approx$0,29--0,40). Nhóm vẫn chọn \textbf{Isolation Forest} cho bản Core vì: (1) mô hình rất nhẹ (một ensemble cây ngẫu nhiên) đóng gói được trong gói triển khai của Lambda cùng scikit-learn, trong khi Autoencoder/MSCRED đòi framework deep learning nặng và GPU khi huấn luyện; (2) huấn luyện trong vài giây trên dữ liệu $\approx$25 nghìn dòng, phù hợp hạ tầng serverless không cần máy training riêng; (3) phương pháp semi-supervised một lớp khớp bối cảnh chỉ có dữ liệu bình thường để huấn luyện. Để bù khoảng cách về F1, hệ thống dùng \textbf{hybrid detection}: điểm số của mô hình được kết hợp với luật ngưỡng thống kê trên từng kênh; các siêu tham số (\texttt{contamination}, \texttt{n\_estimators}) được tinh chỉnh và kết quả so sánh với baseline ngưỡng cố định trong FR-10. T\textsuperscript{2}+Q (PCA) được giữ làm phương án tham chiếu vì cũng nhẹ và huấn luyện nhanh; nếu Isolation Forest sau tinh chỉnh vẫn dưới kỳ vọng, nhóm chuyển sang phương án này. \medskip
+
+\textbf{Hạ tầng và dữ liệu.} Terraform được chọn thay vì AWS CDK: muốn tách biệt khai báo hạ tầng khỏi mã nguồn ứng dụng (CDK viết bằng ngôn ngữ lập trình dễ lẫn logic ứng dụng vào hạ tầng), file \emph{state} cho biết chính xác tài nguyên đang tồn tại để \texttt{destroy} sạch sau demo (NFR-04), và nhóm tận dụng được module có sẵn cho các pattern serverless. CloudFormation (deklarative thuần) cũng khả thi nhưng cú pháp JSON/YAML dài dòng hơn HCL và thiếu công cụ so sánh kế hoạch rõ ràng như \texttt{terraform plan}. DynamoDB (on-demand) được chọn cho dữ liệu gần đây vì mẫu truy cập là key-value thuần (partition key = thiết bị, sort key = thời điểm) và không cần join; RDS PostgreSQL hợp dữ liệu quan hệ phức tạp hơn nhưng phải trả cho instance chạy liên tục -- ngược lại triết lý serverless-first; Amazon Timestream chuyên chuỗi thời gian nhưng không nằm trong Free Tier. Dữ liệu thô lưu S3 với giá rẻ và độ bền cao, đồng thời giữ nguyên vẹn cho các lần huấn luyện lại.

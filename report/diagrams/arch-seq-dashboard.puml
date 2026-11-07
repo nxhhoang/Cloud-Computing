@@ -1,0 +1,41 @@
+@startuml
+!include diagrams/style.iuml
+!include diagrams/seq-style.iuml
+
+actor "Người vận hành" as OP
+participant "Dashboard web\n(S3 + CloudFront)" as WEB
+participant "API Gateway" as API
+participant "Lambda query" as LAM
+database "DynamoDB" as DDB
+
+== Khởi động dashboard ==
+OP -> WEB : mở URL dashboard
+WEB --> OP : HTML / JS / CSS (static)
+
+== Tải danh sách thiết bị ==
+WEB -> API : GET /devices
+API -> LAM : proxy event
+LAM -> DDB : Scan devices (status, last_seen)
+DDB --> LAM : items
+LAM --> API : 200 JSON
+API --> WEB : 200 JSON
+WEB --> OP : danh sách thiết bị + trạng thái
+
+== Xem biểu đồ theo thời gian ==
+WEB -> API : GET /devices/{id}/readings?from&to
+API -> LAM : proxy event
+LAM -> DDB : Query (PK=device_id,\nSK between from..to)
+DDB --> LAM : items (metrics, score, label)
+LAM --> API : 200 JSON (phân trang)
+API --> WEB : 200 JSON
+WEB --> OP : vẽ biểu đồ,\nđánh dấu điểm anomaly
+
+== Xem danh sách bất thường ==
+WEB -> API : GET /devices/{id}/anomalies
+API -> LAM : proxy event
+LAM -> DDB : Query anomalies
+DDB --> LAM : items
+LAM --> API : 200 JSON
+API --> WEB : 200 JSON
+WEB --> OP : bảng bất thường gần đây\n(tự làm mới theo chu kỳ)
+@enduml

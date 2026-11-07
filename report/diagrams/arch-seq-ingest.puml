@@ -1,0 +1,34 @@
+@startuml
+!include diagrams/style.iuml
+!include diagrams/seq-style.iuml
+
+actor "Simulator" as SIM
+participant "IoT Core\n(MQTT broker)" as MQTT
+participant "IoT Rule\n(SQL)" as RULE
+participant "Lambda ingest" as LAM
+database "S3\n(raw, model)" as S3
+database "DynamoDB" as DDB
+participant "SNS" as SNS
+actor "Người vận hành" as OP
+
+== Phát reading ==
+SIM -> MQTT : PUBLISH device/{id}/reading\n(TLS, chứng chỉ X.509)
+MQTT -> RULE : message khớp topic
+RULE -> LAM : action: invoke (payload JSON)
+
+== Kiểm tra định dạng ==
+alt reading hợp lệ
+  LAM -> S3 : PUT raw/{device}/.../reading.json
+  LAM -> S3 : GET model-{version}.joblib\n(chỉ lần đầu, cache lại)
+  LAM -> LAM : tính điểm bất thường\n(Isolation Forest + ngưỡng)
+  LAM -> DDB : PutItem readings\n(PK=device_id, SK=ts)
+  opt điểm số vượt ngưỡng (anomaly)
+    LAM -> DDB : PutItem anomalies
+    LAM -> SNS : publish {device, ts, score}
+    SNS --> OP : email cảnh báo
+  end
+else reading sai định dạng
+  LAM -> S3 : PUT quarantine/{device}/...
+  LAM -> LAM : log CloudWatch (invalid reading)
+end
+@enduml
