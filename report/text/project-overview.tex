@@ -38,30 +38,45 @@ $\bullet$ Quy trình huấn luyện lặp lại được, báo cáo precision/re
 
 \subsection{Luồng hệ thống}
 
-Luồng chính (thời gian thực):
+\subsection*{Luồng chính (thời gian thực):}
 \begin{center}
 \texttt{Simulator $\rightarrow$ AWS IoT Core $\rightarrow$ IoT Rule $\rightarrow$ Lambda (kiểm tra, chấm điểm bất thường) $\rightarrow$ DynamoDB, S3 $\rightarrow$ SNS (cảnh báo email) $\rightarrow$ API Gateway $\rightarrow$ Dashboard}
 \end{center}
 
-Vòng huấn luyện lại chạy nền theo lịch định kỳ: \texttt{EventBridge $\rightarrow$ Step Functions $\rightarrow$ huấn luyện $\rightarrow$ đánh giá $\rightarrow$ cập nhật mô hình trên S3}.
+\subsection*{Vòng huấn luyện lại chạy nền theo lịch định kỳ: }
+\begin{center}
+\texttt{EventBridge $\rightarrow$ Step Functions $\rightarrow$ huấn luyện $\rightarrow$ đánh giá $\rightarrow$ cập nhật mô hình trên S3}.
+\end{center}
 
 Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 giây) lên topic riêng, ví dụ:
 \begin{lstlisting}[language={},numbers=none]
-{"device_id": "dev-01", "ts": "2026-10-09T10:00:00Z",
- "metrics": {"Accelerometer1RMS": 0.027, "Accelerometer2RMS": 0.040,
-             "Current": 1.6, "Pressure": 0.05, "Temperature": 70.3,
-             "Thermocouple": 25.1, "Voltage": 219.6, "RateRMS": 32.1}}
+{   
+    "device_id": "dev-01", 
+    "ts": "2026-10-09T10:00:00Z",
+    "metrics": {
+        "Accelerometer1RMS": 0.027, 
+        "Accelerometer2RMS": 0.040,
+        "Current": 1.6, 
+        "Pressure": 0.05, 
+        "Temperature": 70.3,
+        "Thermocouple": 25.1, 
+        "Voltage": 219.6, 
+        "RateRMS": 32.1
+    }
+}
 \end{lstlisting}
 
 \subsection{Bộ dữ liệu SKAB}
 
 \subsubsection{Mô tả chung}
 
-\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV (~5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020.
+\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV (~5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020. \medskip
 
 Dữ liệu gồm 8 kênh cảm biến:
 
+
 \begin{longtable}{|p{\dimexpr0.38\linewidth-2\tabcolsep\relax}|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.34\linewidth-2\tabcolsep\relax}|}
+
 \hline
 \textbf{Kênh} & \textbf{Đơn vị} & \textbf{Ý nghĩa} \\
 \hline

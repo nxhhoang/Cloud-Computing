@@ -15,31 +15,31 @@ Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-13}
 \hline
 \endhead
 
-FR-01 & Simulator phát lại dataset và publish reading qua MQTT (TLS) lên IoT Core; mỗi thiết bị ảo phát lại một file SKAB; danh sách kênh cảm biến cấu hình được (mặc định đủ 8 kênh); hỗ trợ ít nhất 3 thiết bị ảo; chu kỳ phát cấu hình được. \\
+\texttt{FR-01} & Simulator phát lại dataset và publish reading qua MQTT (TLS) lên IoT Core; mỗi thiết bị ảo phát lại một file SKAB; danh sách kênh cảm biến cấu hình được (mặc định đủ 8 kênh); hỗ trợ ít nhất 3 thiết bị ảo; chu kỳ phát cấu hình được. \\
 \hline
-FR-02 & IoT Core nhận message theo topic của từng thiết bị và IoT Rule chuyển tiếp sang Lambda. \\
+\texttt{FR-02} & IoT Core nhận message theo topic của từng thiết bị và IoT Rule chuyển tiếp sang Lambda. \\
 \hline
-FR-03 & Lambda kiểm tra định dạng reading (trường bắt buộc, kiểu dữ liệu); reading sai được ghi log và lưu riêng, không làm dừng pipeline. \\
+\texttt{FR-03} & Lambda kiểm tra định dạng reading (trường bắt buộc, kiểu dữ liệu); reading sai được ghi log và lưu riêng, không làm dừng pipeline. \\
 \hline
-FR-04 & Lưu reading gần đây vào DynamoDB và lưu dữ liệu thô vào S3. \\
+\texttt{FR-04} & Lưu reading gần đây vào DynamoDB và lưu dữ liệu thô vào S3. \\
 \hline
-FR-05 & Với mỗi reading hợp lệ, hệ thống tính điểm bất thường bằng mô hình đã huấn luyện (Isolation Forest kết hợp luật ngưỡng) chạy trong Lambda và gán nhãn normal hoặc anomaly. \\
+\texttt{FR-05} & Với mỗi reading hợp lệ, hệ thống tính điểm bất thường bằng mô hình đã huấn luyện (Isolation Forest kết hợp luật ngưỡng) chạy trong Lambda và gán nhãn normal hoặc anomaly. \\
 \hline
-FR-06 & Lưu sự kiện bất thường (thiết bị, thời điểm, điểm số) vào DynamoDB. \\
+\texttt{FR-06} & Lưu sự kiện bất thường (thiết bị, thời điểm, điểm số) vào DynamoDB. \\
 \hline
-FR-07 & Khi có bất thường, gửi cảnh báo email qua SNS gồm thiết bị, thời điểm và điểm số. \\
+\texttt{FR-07} & Khi có bất thường, gửi cảnh báo email qua SNS gồm thiết bị, thời điểm và điểm số. \\
 \hline
-FR-08 & Cung cấp REST API: lấy reading mới nhất, lấy lịch sử theo thiết bị và khoảng thời gian, lấy danh sách bất thường. \\
+\texttt{FR-08} & Cung cấp REST API: lấy reading mới nhất, lấy lịch sử theo thiết bị và khoảng thời gian, lấy danh sách bất thường. \\
 \hline
-FR-09 & Dashboard hiển thị biểu đồ theo thời gian, đánh dấu điểm bất thường, danh sách bất thường gần đây và trạng thái từng thiết bị. \\
+\texttt{FR-09} & Dashboard hiển thị biểu đồ theo thời gian, đánh dấu điểm bất thường, danh sách bất thường gần đây và trạng thái từng thiết bị. \\
 \hline
-FR-10 & Script huấn luyện offline tạo mô hình từ dataset, lưu vào S3 và báo cáo precision, recall, F1 (nhãn lấy từ cột anomaly của SKAB; huấn luyện trên anomaly-free và đoạn đầu chưa có bất thường, đánh giá trên phần còn lại) so với baseline ngưỡng cố định. \\
+\texttt{FR-10} & Script huấn luyện offline tạo mô hình từ dataset, lưu vào S3 và báo cáo precision, recall, F1 (nhãn lấy từ cột anomaly của SKAB; huấn luyện trên anomaly-free và đoạn đầu chưa có bất thường, đánh giá trên phần còn lại) so với baseline ngưỡng cố định. \\
 \hline
-FR-11 & Toàn bộ hạ tầng triển khai và xóa được bằng IaC. \\
+\texttt{FR-11} & Toàn bộ hạ tầng triển khai và xóa được bằng IaC. \\
 \hline
-FR-12 & Huấn luyện lại định kỳ bằng EventBridge và Step Functions, lưu phiên bản mô hình, chỉ thay mô hình khi chỉ số đánh giá không tồi đi. \\
+\texttt{FR-12} & Huấn luyện lại định kỳ bằng EventBridge và Step Functions, lưu phiên bản mô hình, chỉ thay mô hình khi chỉ số đánh giá không tồi đi. \\
 \hline
-FR-13 & Dự báo ngắn hạn cho một metric và hiển thị trên dashboard. \\
+\texttt{FR-13} & Dự báo ngắn hạn cho một metric và hiển thị trên dashboard. \\
 \hline
 \caption{Tổng hợp yêu cầu chức năng}
 \end{longtable}

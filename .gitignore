@@ -1,0 +1,35 @@
+# ==== Bi mat & chung chi ====
+.env
+simulator/certs/
+*.pem
+*.key
+*.crt
+
+# ==== Terraform ====
+iac/.terraform/
+iac/*.tfstate
+iac/*.tfstate.*
+iac/crash.log
+*.tfplan
+
+# ==== Du lieu (tai bang scripts/fetch_skab.sh) ====
+data/*
+!data/README.md
+
+# ==== Python ====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# ==== Model artifact ====
+training/*.joblib
+training/models/
+
+# ==== He dieu hanh ====
+.DS_Store
+Thumbs.db

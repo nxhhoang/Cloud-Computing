@@ -1,0 +1,22 @@
+# Anh xa thiet bi ao -> file SKAB (duong dan tinh tu data/SKAB/)
+# Kenh mac dinh du 8 kenh; co the cat bot de so sanh (FR-01).
+# Thiet bi thua dung lai file voi do lech thoi gian khac nhau (NFR-02).
+
+devices:
+  dev-01:
+    file: valve1/0.csv        # thiet bi 1: mot file valve1
+    offset_seconds: 0
+    channels: all             # hoac danh sach ten kenh cu the
+  dev-02:
+    file: valve2/0.csv        # thiet bi 2: mot file valve2
+    offset_seconds: 0
+    channels: all
+  dev-03:
+    file: other/11.csv        # thiet bi 3: mot file other
+    offset_seconds: 0
+    channels: all
+
+defaults:
+  interval_seconds: 5         # chu ky phat reading
+  mqtt_port: 8883              # MQTT + TLS
+  topic_template: "device/{device_id}/reading"
