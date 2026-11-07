@@ -21,7 +21,7 @@
 
 \begin{itemize}
     \item Điểm bất thường được chấm trên từng reading độc lập; hệ thống chưa khai thác tính chuỗi thời gian (mẫu bất thường kéo dài, changepoint) -- cột \texttt{changepoint} của SKAB chưa được sử dụng.
-    \item Bản Core chưa có xác thực người dùng cho dashboard và API (ai có URL đều xem được dữ liệu).
+    \item Hệ thống chưa có xác thực người dùng cho dashboard và API (ai có URL đều xem được dữ liệu).
     \item Hiệu quả mô hình phụ thuộc chất lượng tiền xử lý của dữ liệu giả lập; các glitch cảm biến trong file anomaly-free cần được xử lý cẩn thận khi huấn luyện.
     \item Việc đánh giá trên dữ liệu trộn lẫn (chế độ demo) không thay thế được đánh giá chuẩn trên dữ liệu gốc.
 \end{itemize}
@@ -29,7 +29,6 @@
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-    \item Hiện thực các yêu cầu mức Could: huấn luyện lại định kỳ với quản lý phiên bản mô hình (FR-12), dự báo ngắn hạn trên dashboard (FR-13).
     \item Thêm xác thực và phân quyền bằng Amazon Cognito; WebSocket API để dashboard cập nhật thời gian thực thay vì polling.
     \item Mở rộng phát hiện bất thường theo chuỗi thời gian (sử dụng cửa sổ trượt, kết hợp cột changepoint của SKAB), so sánh với các mô hình deep learning trên leaderboard.
     \item Đăng ký thiết bị thật, quản lý thiết bị qua giao diện và cấu hình ngưỡng động; thêm CI/CD cho pipeline hạ tầng.

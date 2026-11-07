@@ -24,18 +24,17 @@ Mục tiêu chung là xây dựng một \textbf{hệ thống phát hiện bất 
 \subsection{Phạm vi của đề tài}
 
 \begin{itemize}
-    \item \textbf{Trong phạm vi (bản Core):} pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard như trên; simulator phát lại dataset SKAB với ít nhất 3 thiết bị ảo; huấn luyện mô hình offline và đánh giá bằng precision, recall, F1 so với baseline ngưỡng cố định; toàn bộ hạ tầng tạo/xóa được bằng IaC.
-    \item \textbf{Mở rộng (mức Could):} huấn luyện lại định kỳ bằng EventBridge và Step Functions với quản lý phiên bản mô hình; dự báo ngắn hạn cho một metric.
+    \item \textbf{Trong phạm vi:} pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard như trên; simulator phát lại dataset SKAB với ít nhất 3 thiết bị ảo; huấn luyện mô hình offline và đánh giá bằng precision, recall, F1 so với baseline ngưỡng cố định; huấn luyện lại định kỳ bằng EventBridge và Step Functions với quản lý phiên bản mô hình; dự báo ngắn hạn cho một metric; toàn bộ hạ tầng tạo/xóa được bằng IaC.
     \item \textbf{Ngoài phạm vi:} thiết bị IoT thật, đăng nhập và phân quyền người dùng cuối (Cognito), quản lý thiết bị qua giao diện, cấu hình ngưỡng động, CI/CD, WebSocket thời gian thực, triển khai production với tên miền riêng.
 \end{itemize}
 
 \subsection{Cấu trúc báo cáo}
 
-Báo cáo gồm 7 phần chính: (1) Giới thiệu; (2) Tổng quan dự án và bộ dữ liệu SKAB, bao gồm chiến lược huấn luyện -- đánh giá; (3) Yêu cầu chức năng kèm use case; (4) Yêu cầu phi chức năng; (5)~Lựa chọn công nghệ kèm lý do và phương án thay thế; (6) Kiến trúc hệ thống với các sơ đồ thành phần, triển khai, dữ liệu và sequence diagram; (7) Kết luận. Thiết kế chi tiết các REST API được tách riêng trong tài liệu \texttt{API.md} kèm báo cáo.
+Báo cáo gồm 7 phần chính: (1) Giới thiệu; (2) Tổng quan dự án và bộ dữ liệu SKAB, bao gồm chiến lược huấn luyện -- đánh giá; (3) Yêu cầu chức năng kèm use case; (4) Yêu cầu phi chức năng; (5)~Lựa chọn công nghệ kèm lý do và phương án thay thế; (6) Kiến trúc hệ thống với các sơ đồ thành phần, triển khai, dữ liệu, sequence diagram và đặc tả REST API; (7) Kết luận.
 
 \subsection*{Những nội dung có sử dụng AI hỗ trợ}
 
 \begin{itemize}
-    \item Trợ lý lập trình AI (Claude Code và các công cụ tương tự) được sử dụng để hỗ trợ tìm hiểu tài liệu dịch vụ AWS, soạn thảo tài liệu thiết kế (báo cáo, \texttt{API.md}) và vẽ các sơ đồ PlantUML.
+    \item Trợ lý lập trình AI (Claude Code và các công cụ tương tự) được sử dụng để hỗ trợ tìm hiểu tài liệu dịch vụ AWS, soạn thảo tài liệu thiết kế (báo cáo, đặc tả API) và vẽ các sơ đồ PlantUML.
     \item Nhóm xác định yêu cầu, quyết định thiết kế, rà soát và hiệu đính toàn bộ nội dung do AI hỗ trợ trước khi đưa vào báo cáo.
 \end{itemize}

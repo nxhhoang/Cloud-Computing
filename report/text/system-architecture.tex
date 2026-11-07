@@ -19,7 +19,7 @@ Hệ thống theo phong cách \textbf{event-driven serverless}: không có một
     \label{fig:arch-component}
 \end{figure}
 
-Sơ đồ~\ref{fig:arch-component} thể hiện hai cụm chính: (i) \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; (ii) \textbf{vòng huấn luyện lại} (mức Could) từ EventBridge qua Step Functions đến hàm huấn luyện, đọc dữ liệu thô trên S3 và ghi phiên bản mô hình mới. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
+Sơ đồ~\ref{fig:arch-component} thể hiện hai cụm chính: (i) \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; (ii) \textbf{vòng huấn luyện lại} từ EventBridge qua Step Functions đến hàm huấn luyện, đọc dữ liệu thô trên S3 và ghi phiên bản mô hình mới. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
 
 \subsection{Mô hình dữ liệu}
 
@@ -77,7 +77,7 @@ Dữ liệu thô (data lake) và mô hình nằm trên S3: bucket \emph{raw} lư
     \item Giao diện vẽ biểu đồ từng kênh cảm biến, tô đậm điểm \texttt{label=anomaly}; gọi \texttt{GET /devices/\{id\}/anomalies} để hiển thị danh sách bất thường gần đây và tự làm mới theo chu kỳ.
 \end{enumerate}
 
-\subsubsection{Huấn luyện lại mô hình (mức Could)}
+\subsubsection{Huấn luyện lại mô hình định kỳ}
 
 \begin{figure}[H]
     \centering
@@ -139,7 +139,7 @@ IAM & Bảo mật & Role theo least privilege cho từng Lambda, policy cho từ
 
 \subsection{Thiết kế API}
 
-Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query xử lý; đặc tả đầy đủ (tham số, mã lỗi, ví dụ response) nằm trong tài liệu \texttt{API.md} kèm báo cáo. Tóm tắt:
+Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query xử lý; dữ liệu trả về dạng JSON, thời gian theo chuẩn ISO-8601 UTC và có phân trang bằng con trỏ \texttt{next\_token} (tối đa 200 item/lần). Các endpoint chính:
 
 \begin{table}[H]
 \centering
@@ -163,6 +163,8 @@ GET & \texttt{/health} & Kiểm tra sức khỏe API. \\
 \label{tab:api-summary}
 \end{table}
 
+Hai endpoint truy vấn lịch sử nhận các tham số: \texttt{from} và \texttt{to} (ISO-8601, giới hạn khoảng cách tối đa 24 giờ, mặc định 15 phút gần nhất), \texttt{limit} (1--200, mặc định 200) và \texttt{next\_token} (con trỏ phân trang từ response trước). Tham số đường dẫn \texttt{\{id\}} là định danh thiết bị, ví dụ \texttt{dev-01}.
+
 Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
 \begin{lstlisting}[language={},numbers=none]
 {"device_id": "dev-01",
@@ -173,4 +175,4 @@ Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
  "next_token": null}
 \end{lstlisting}
 
-Các lỗi trả về theo RFC chuẩn: \texttt{400} (tham số không hợp lệ), \texttt{404} (thiết bị không tồn tại), \texttt{429} (vượt throttle), \texttt{500} (lỗi phía Lambda/DynamoDB); nội dung lỗi dạng \texttt{\{"error": "...", "request\_id": "..."\}} để đối chiếu log CloudWatch.
+Endpoint \texttt{GET /devices} trả về từng thiết bị kèm \texttt{status} (online khi còn phát, stale khi \texttt{last\_seen} cách hiện tại quá hai chu kỳ) và reading cuối cùng. Các lỗi trả về: \texttt{400} (tham số không hợp lệ), \texttt{404} (thiết bị không tồn tại), \texttt{429} (vượt throttle), \texttt{500} (lỗi phía Lambda/DynamoDB); nội dung lỗi dạng \texttt{\{"error": "...", "request\_id": "..."\}} để đối chiếu log CloudWatch.

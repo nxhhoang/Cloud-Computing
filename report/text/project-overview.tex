@@ -43,7 +43,7 @@ Luồng chính (thời gian thực):
 \texttt{Simulator $\rightarrow$ AWS IoT Core $\rightarrow$ IoT Rule $\rightarrow$ Lambda (kiểm tra, chấm điểm bất thường) $\rightarrow$ DynamoDB, S3 $\rightarrow$ SNS (cảnh báo email) $\rightarrow$ API Gateway $\rightarrow$ Dashboard}
 \end{center}
 
-Vòng huấn luyện lại chạy riêng (mức Could): \texttt{EventBridge $\rightarrow$ Step Functions $\rightarrow$ huấn luyện $\rightarrow$ đánh giá $\rightarrow$ cập nhật mô hình trên S3}.
+Vòng huấn luyện lại chạy nền theo lịch định kỳ: \texttt{EventBridge $\rightarrow$ Step Functions $\rightarrow$ huấn luyện $\rightarrow$ đánh giá $\rightarrow$ cập nhật mô hình trên S3}.
 
 Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 giây) lên topic riêng, ví dụ:
 \begin{lstlisting}[language={},numbers=none]

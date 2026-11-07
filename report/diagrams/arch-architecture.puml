@@ -24,7 +24,7 @@ package "AWS Cloud" as AWS {
   component "IoT Rules\n(SQL)" as Rule
   component "Lambda ingest\n(validate + score)" as LamIn
   component "Lambda query\n(REST)" as LamQ
-  component "Lambda retrain\n(Could)" as LamRt
+  component "Lambda retrain" as LamRt
   component "API Gateway" as Api
   component "SNS topic\nanomaly-alerts" as Sns
   component "EventBridge\n(schedule)" as EB
@@ -52,7 +52,7 @@ S3Web --> Api : GET /devices/... (JS)
 Api --> LamQ : Lambda proxy
 LamQ --> DDB : Query / GetItem
 
-EB --> SFN : định kỳ (Could)
+EB --> SFN : định kỳ
 SFN --> LamRt : start training
 LamRt --> S3Raw : GET dữ liệu bình thường
 LamRt --> S3Model : PUT model mới\n(nếu F1 không tồi hơn)

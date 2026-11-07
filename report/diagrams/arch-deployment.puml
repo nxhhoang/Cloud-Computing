@@ -28,7 +28,7 @@ cloud "AWS Region (Free Tier)" as AWS {
   node "AWS Lambda\ningest / query / retrain" as Lam
   node "Amazon API Gateway\nHTTPS" as Api
   node "Amazon SNS\nanomaly-alerts" as Sns
-  node "EventBridge + Step Functions\n(Could)" as EB
+  node "EventBridge + Step Functions" as EB
   node "CloudWatch\nlogs, metrics, alarms" as CW
   node "IAM\nroles, policies (least privilege)" as IAM
   database "DynamoDB\nreadings / anomalies / devices" as DDB
