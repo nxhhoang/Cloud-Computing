@@ -2,8 +2,8 @@
 
 \subsection{Các bên liên quan}
 
-\renewcommand{\arraystretch}{1.2}
-
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
 \begin{longtable}{|p{\dimexpr0.195\linewidth-2\tabcolsep\relax}|p{\dimexpr0.4\linewidth-2\tabcolsep\relax}|p{\dimexpr0.4\linewidth-2\tabcolsep\relax}|}
 \hline
 \textbf{Bên liên quan} & \multicolumn{1}{c|}{\textbf{Vai trò}} & \multicolumn{1}{c|}{\textbf{Kỳ vọng}} \\
@@ -32,9 +32,9 @@ $\bullet$ Toàn bộ hạ tầng tạo và xóa được bằng một lệnh, kh
 $\bullet$ Log của Lambda và IoT Core xem được tập trung trên CloudWatch. \newline
 $\bullet$ Quy trình huấn luyện lặp lại được, báo cáo precision/recall/F1 so với baseline. \\
 \hline
-
 \caption{Các bên liên quan, vai trò và kỳ vọng đối với hệ thống}
 \end{longtable}
+\end{center}
 
 \subsection{Luồng hệ thống}
 
@@ -70,11 +70,13 @@ Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 
 
 \subsubsection{Mô tả chung}
 
-\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV (~5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020. \medskip
+\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV ($\approx$5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020. \medskip
 
 Dữ liệu gồm 8 kênh cảm biến:
 
 
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
 \begin{longtable}{|p{\dimexpr0.38\linewidth-2\tabcolsep\relax}|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.34\linewidth-2\tabcolsep\relax}|}
 
 \hline
@@ -101,6 +103,8 @@ RateRMS (Volume Flow RateRMS) & L/min & Lưu lượng tuần hoàn của chất 
 \hline
 \caption{Các kênh cảm biến của SKAB}
 \end{longtable}
+\end{center}
+
 
 \subsubsection{Phân nhóm dữ liệu}
 
@@ -115,7 +119,7 @@ Bộ dữ liệu chia làm 4 nhóm theo loại thí nghiệm; số liệu trong 
 
 \begin{table}[H]
 \centering
-\renewcommand{\arraystretch}{1.2}
+\renewcommand{\arraystretch}{1.5}
 \begin{tabular}{|l|r|r|r|l|}
 \hline
 \textbf{Nhóm} & \textbf{Số file} & \textbf{Số dòng} & \textbf{Điểm anomalous} & \textbf{Tỉ lệ anomaly} \\
@@ -154,7 +158,7 @@ Tập đánh giá là phần còn lại của các file thí nghiệm (sau khi c
 
 \subsubsection{Giả lập vận hành (khi hệ thống chạy thật)}
 
-Khi demo hệ thống, mỗi file CSV được gán cho một thiết bị ảo (ví dụ \texttt{dev-01} phát một file valve1, \texttt{dev-02} phát một file valve2, \texttt{dev-03} phát một file other); các thiết bị thừa dùng lại file với độ lệch thời gian khác nhau (NFR-02: 10 thiết bị, mỗi thiết bị 1 reading/5 giây). \textbf{Việc trộn lẫn các file ở giai đoạn vận hành là hợp lý} vì:
+Khi demo hệ thống, mỗi file CSV được gán cho một thiết bị ảo (ví dụ \texttt{dev-01} phát một file \texttt{valve1}, \texttt{dev-02} phát một file \texttt{valve2}, \texttt{dev-03} phát một file other); các thiết bị thừa dùng lại file với độ lệch thời gian khác nhau (\texttt{NFR-02}: 10 thiết bị, mỗi thiết bị 1 reading/5 giây). \textbf{Việc trộn lẫn các file ở giai đoạn vận hành là hợp lý} vì:
 
 \begin{itemize}
     \item Isolation Forest chấm điểm \emph{từng reading độc lập} (point anomaly, không phụ thuộc trạng thái trước đó), nên thứ tự hay nguồn của các reading không làm sai lệch kết quả chấm điểm;
