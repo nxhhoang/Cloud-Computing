@@ -10,7 +10,7 @@ Hệ thống theo phong cách \textbf{event-driven serverless}: không có một
     \item \textbf{Khả năng vận hành:} không cần vá hệ điều hành, không quản lý máy chủ ảo; mọi thành phần đều có log/metric trên CloudWatch.
 \end{itemize}
 
-Đổi lại, hệ thống phải thiết kế cẩn thận hai điểm yếu của kiến trúc phân tán: \emph{độ trễ chuỗi} (mỗi nhảy thêm một dịch vụ) -- được kiểm soát bằng mục tiêu NFR-01 (10 giây end-to-end); và \emph{xử lý lỗi phân tán} (một thành phần lỗi không làm ngắt pipeline) -- được giải quyết bằng retry của AWS SDK, quarantine reading sai định dạng và on-failure destination của Lambda (NFR-07).
+Đổi lại, kiến trúc phân tán có hai điểm yếu cần thiết kế cẩn thận. Thứ nhất là \emph{độ trễ chuỗi}, vì mỗi dịch vụ thêm vào là thêm một bước nhảy. Nhóm kiểm soát điều này bằng mục tiêu \texttt{NFR-01} (10 giây end-to-end). Thứ hai là \emph{xử lý lỗi phân tán}: một thành phần lỗi không được làm đứt cả pipeline. Phần này được giải quyết bằng retry của AWS SDK, cách ly (quarantine) các reading sai định dạng, và on-failure destination của Lambda (\texttt{NFR-07}).
 
 \begin{figure}[H]
     \centering
@@ -30,15 +30,15 @@ Sơ đồ~\ref{fig:arch-component} thể hiện hai cụm chính: (i) \textbf{lu
     \label{fig:arch-erd}
 \end{figure}
 
-Dữ liệu gần đây nằm trong DynamoDB với ba bảng, khóa theo mẫu truy cập của dashboard:
+Dữ liệu gần đây nằm trong DynamoDB, gồm ba bảng với khóa thiết kế theo mẫu truy cập của dashboard:
 
 \begin{itemize}
-    \item \texttt{readings}: partition key \texttt{device\_id}, sort key \texttt{ts}; thuộc tính gồm \texttt{metrics} (map 8 kênh), \texttt{score}, \texttt{label} và \texttt{ttl} -- TTL tự xóa item quá hạn (mặc định 7 ngày), chỉ giữ ``dữ liệu gần đây'' như yêu cầu FR-04.
-    \item \texttt{anomalies}: cùng lược khóa; lưu sự kiện bất thường kèm điểm số và snapshot metrics (FR-06).
-    \item \texttt{devices}: partition key \texttt{device\_id}; theo dõi \texttt{last\_seen} và \texttt{status} (online/stale) để dashboard hiển thị trạng thái từng thiết bị (FR-09).
+    \item \texttt{readings}: partition key là \texttt{device\_id}, sort key là \texttt{ts}. Các thuộc tính gồm \texttt{metrics} (map 8 kênh), \texttt{score}, \texttt{label} và \texttt{ttl}. TTL tự xóa item quá hạn (mặc định 7 ngày), nên bảng chỉ giữ ``dữ liệu gần đây'' như yêu cầu FR-04.
+    \item \texttt{anomalies}: dùng cùng khóa với \texttt{readings}, lưu sự kiện bất thường kèm điểm số và snapshot metrics (FR-06).
+    \item \texttt{devices}: partition key là \texttt{device\_id}. Bảng theo dõi \texttt{last\_seen} và \texttt{status} (online/stale) để dashboard hiển thị trạng thái từng thiết bị (FR-09).
 \end{itemize}
 
-Dữ liệu thô (data lake) và mô hình nằm trên S3: bucket \emph{raw} lưu mọi reading JSON theo key \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/\{ts\}.json} cùng prefix \texttt{quarantine/} cho reading sai định dạng; bucket \emph{model} lưu \texttt{model-\{version\}.joblib} kèm metadata JSON (chỉ số F1, ngày huấn luyện, phạm vi chuẩn hóa). Việc tách hai bucket giúp vòng đời khác nhau: raw giữ lâu bằng lifecycle policy chuyển storage class, model versioning để rollback.
+Dữ liệu thô (data lake) và mô hình nằm trên S3. Bucket \emph{raw} lưu mọi reading JSON theo key \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/\{ts\}.json}, cùng prefix \texttt{quarantine/} cho các reading sai định dạng. Bucket \emph{model} lưu \texttt{model-\{version\}.joblib} kèm metadata JSON (chỉ số F1, ngày huấn luyện, phạm vi chuẩn hóa). Tách hai bucket cho phép áp vòng đời riêng cho từng loại: raw được giữ lâu và chuyển storage class bằng lifecycle policy, còn model bật versioning để rollback khi cần.
 
 \subsection{Các luồng chính}
 
@@ -108,7 +108,7 @@ Hình~\ref{fig:arch-deployment} thể hiện hai vùng triển khai: \textbf{má
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{|l|l|p{8.4cm}|}
+\begin{tabular}{|l|l|p{8cm}|}
 \hline
 \textbf{Dịch vụ} & \textbf{Loại} & \textbf{Vai trò trong hệ thống} \\
 \hline
@@ -144,7 +144,7 @@ Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query x�
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{|l|l|p{8.4cm}|}
+\begin{tabular}{|l|l|p{7.4cm}|}
 \hline
 \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\
 \hline
@@ -163,16 +163,26 @@ GET & \texttt{/health} & Kiểm tra sức khỏe API. \\
 \label{tab:api-summary}
 \end{table}
 
-Hai endpoint truy vấn lịch sử nhận các tham số: \texttt{from} và \texttt{to} (ISO-8601, giới hạn khoảng cách tối đa 24 giờ, mặc định 15 phút gần nhất), \texttt{limit} (1--200, mặc định 200) và \texttt{next\_token} (con trỏ phân trang từ response trước). Tham số đường dẫn \texttt{\{id\}} là định danh thiết bị, ví dụ \texttt{dev-01}.
+Hai endpoint truy vấn lịch sử nhận các tham số: \texttt{from} và \texttt{to} (ISO-8601, giới hạn khoảng cách tối đa 24 giờ, mặc định 15 phút gần nhất), \texttt{limit} (1--200, mặc định 200) và \texttt{next\_token} (con trỏ phân trang từ response trước). Tham số đường dẫn \texttt{\{id\}} là định danh thiết bị, ví dụ \texttt{dev-01}. \medskip
 
 Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
 \begin{lstlisting}[language={},numbers=none]
-{"device_id": "dev-01",
- "items": [
-   {"ts": "2026-10-09T10:00:00Z",
-    "metrics": {"Current": 1.6, "Pressure": 0.05, "...": "..."},
-    "score": 0.62, "label": "anomaly"}],
- "next_token": null}
+{
+    "device_id": "dev-01",
+    "items": [
+        {
+        "ts": "2026-10-09T10:00:00Z",
+        "metrics": {
+            "Current": 1.6, 
+            "Pressure": 0.05, 
+            "...": "..."
+        },
+        "score": 0.62, 
+        "label": "anomaly"
+        }
+    ],
+    "next_token": null
+}
 \end{lstlisting}
 
 Endpoint \texttt{GET /devices} trả về từng thiết bị kèm \texttt{status} (online khi còn phát, stale khi \texttt{last\_seen} cách hiện tại quá hai chu kỳ) và reading cuối cùng. Các lỗi trả về: \texttt{400} (tham số không hợp lệ), \texttt{404} (thiết bị không tồn tại), \texttt{429} (vượt throttle), \texttt{500} (lỗi phía Lambda/DynamoDB); nội dung lỗi dạng \texttt{\{"error": "...", "request\_id": "..."\}} để đối chiếu log CloudWatch.
