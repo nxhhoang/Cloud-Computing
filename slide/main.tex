@@ -91,7 +91,7 @@
 \subtitle{}
 
 \author[Cloud Computing] % (optional)
-{Supervisor: Thoại Nam \\
+{Supervisor: Assoc. Prof. Dr. Thoại Nam \\
   Student: Nguyễn Xuân Huy Hoàng - 2311070 - HVD \\
   Student: Trần Vĩnh Dũng - 2310574 - HVD\\
   Student: Lê Công Vinh - 2313912 - HVD
@@ -451,7 +451,7 @@
 
     \node[svc, fill=yellow!20, dashed, minimum width=13.6cm,
     text width=13.2cm, minimum height=0.6cm] (iam) at (5.4, 0.2)
-    {\textbf{AWS IAM} -- kiểm soát quyền truy cập giữa thiết bị và các dịch vụ};
+    {\textbf{AWS IAM} -- Kiểm soát quyền truy cập và phân quyền giữa các dịch vụ Cloud};
 
     \draw[arr] (dev)    -- node[above=1pt, lbl] {MQTT} (core);
     \draw[arr] (core)   -- node[above=1pt, lbl] {Rule} (lambda);
@@ -565,7 +565,7 @@
 
     \node[svc, fill=yellow!20, dashed, minimum width=12.6cm,
     minimum height=0.6cm] (iam) at (4.95, -1.15)
-    {\textbf{AWS IAM} -- kiểm soát quyền truy cập giữa tất cả các dịch vụ};
+    {\textbf{AWS IAM} -- Kiểm soát quyền truy cập và phân quyền giữa các dịch vụ Cloud};
 
     \draw[arr] (client) -- (api);
     \draw[arr] (api)    -- (lambda);
@@ -953,6 +953,8 @@
   \end{block}
 \end{frame}
 
+
+
 \setbeamertemplate{footline}{}
 \begin{frame}
   \centering
@@ -963,7 +965,7 @@
   \vspace{15pt}
   Acknowledgements:\\
   I would like to express our sincere gratitude to our supervisor,\\
-  Mr. Thoại Nam \\
+  Assoc. Prof. Dr. Thoại Nam \\
 \end{frame}
 
 \end{document}
