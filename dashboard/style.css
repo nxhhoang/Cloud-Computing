@@ -1,4 +1,4 @@
-/* Dashboard style (FR-09): chu roi, nen toi de nhan diem anomaly mau do. */
+/* Dashboard style (FR-09): dark background so red anomaly points stand out. */
 
 :root {
   --bg: #121418;
@@ -59,7 +59,7 @@ main {
   letter-spacing: 0.04em;
 }
 
-/* trang thai ket noi API */
+/* API connection status */
 .status-dot {
   width: 10px;
   height: 10px;
@@ -69,7 +69,7 @@ main {
 .status-dot.on { background: var(--online); box-shadow: 0 0 6px var(--online); }
 .status-dot.off { background: var(--anomaly); box-shadow: 0 0 6px var(--anomaly); }
 
-/* banner cau hinh */
+/* config banner */
 .banner {
   background: #3e2723;
   border: 1px solid #d84315;
@@ -81,7 +81,7 @@ main {
 .banner code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 4px; }
 .hidden { display: none; }
 
-/* danh sach thiet bi */
+/* device list */
 .device-list { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .device-chip {
@@ -109,7 +109,7 @@ main {
 .badge.online { background: rgba(102, 187, 106, 0.15); color: var(--online); }
 .badge.stale { background: rgba(255, 183, 77, 0.15); color: var(--stale); }
 
-/* dieu khien bieu do */
+/* chart controls */
 .controls {
   display: flex;
   align-items: center;
@@ -137,7 +137,7 @@ select {
 
 #chart { max-height: 380px; }
 
-/* bang bat thuong */
+/* anomalies table */
 table {
   width: 100%;
   border-collapse: collapse;

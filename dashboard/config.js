@@ -1,3 +1,3 @@
-// Cau hinh dashboard: deploy_dashboard.sh tu ghi de API_BASE_URL khi sync len S3.
-// Gia tri rong = chua cau hinh (dashboard se hien huong dan).
+// Dashboard config: deploy_dashboard.sh overwrites API_BASE_URL when syncing to S3.
+// Empty value = not configured yet (the dashboard will show setup instructions).
 window.API_BASE_URL = "";

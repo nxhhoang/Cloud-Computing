@@ -1,10 +1,10 @@
-// Dashboard: goi REST API theo docs/API.md va ve bieu do (FR-09, FR-13).
+// Dashboard: calls the REST API per docs/API.md and renders charts (FR-09, FR-13).
 //
-// Cach hoat dong:
-//   - poll moi 5 giay: GET /devices, GET /devices/{id}/readings, GET /devices/{id}/anomalies
-//   - giu vung dem 15 phut gan nhat cua thiet bi dang chon
-//   - diem anomaly to mau do, tooltip hien diem so
-//   - FR-13: du bao 60 giay bang hoi quy tuyen tinh tren 60 diem cuoi (khong them backend)
+// How it works:
+//   - polls every 5 seconds: GET /devices, GET /devices/{id}/readings, GET /devices/{id}/anomalies
+//   - keeps a 15-minute rolling buffer for the selected device
+//   - anomaly points are drawn in red, tooltip shows the anomaly score
+//   - FR-13: 60-second forecast via linear regression over the last 60 points (no backend needed)
 
 "use strict";
 
@@ -12,7 +12,7 @@ const API_BASE = (window.API_BASE_URL || "").replace(/\/+$/, "");
 const POLL_MS = 5000;
 const WINDOW_MINUTES = 15;
 const MAX_POINTS = 2000;
-const FORECAST_STEPS = 12; // 12 x 5s = 60 giay
+const FORECAST_STEPS = 12; // 12 x 5s = 60 seconds
 const CHANNELS = [
   "Accelerometer1RMS", "Accelerometer2RMS", "Current", "Pressure",
   "Temperature", "Thermocouple", "Voltage", "RateRMS",
@@ -21,7 +21,7 @@ const CHANNELS = [
 const state = {
   devices: [],
   selected: null,
-  // ts (string) -> reading item tu API
+  // ts (string) -> reading item from the API
   readings: new Map(),
   channel: "Current",
   forecast: false,
@@ -58,7 +58,7 @@ function setConnected(ok) {
   els.conn.title = ok ? "Đã kết nối API" : "Mất kết nối API - thử lại sau mỗi " + POLL_MS / 1000 + "s";
 }
 
-// ---------------------------------------------------------------- du lieu
+// ---------------------------------------------------------------- data
 
 async function refreshDevices() {
   const data = await api("/devices");
@@ -85,7 +85,7 @@ async function refreshReadings(deviceId) {
   for (const item of items) {
     state.readings.set(item.ts, item);
   }
-  // xoa diem qua cua (ngoai vung 15 phut) + gioi han so diem
+  // drop points outside the 15-minute window + cap the total count
   const cutoff = Date.now() - WINDOW_MINUTES * 60000;
   for (const ts of state.readings.keys()) {
     if (Date.parse(ts) < cutoff) state.readings.delete(ts);
@@ -104,7 +104,7 @@ async function refreshAnomalies(deviceId) {
   renderAnomalies(data.items || []);
 }
 
-// ---------------------------------------------------------------- du bao (FR-13)
+// ---------------------------------------------------------------- forecast (FR-13)
 
 function linearForecast(points, steps = FORECAST_STEPS, stepSec = POLL_MS / 1000) {
   const n = points.length;
@@ -131,7 +131,7 @@ function linearForecast(points, steps = FORECAST_STEPS, stepSec = POLL_MS / 1000
   return out;
 }
 
-// ---------------------------------------------------------------- ve
+// ---------------------------------------------------------------- render
 
 function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString("vi-VN", { hour12: false });
@@ -163,11 +163,11 @@ function renderChart() {
   const values = readings.map((r) => r.metrics[state.channel]);
   const anomalyFlags = readings.map((r) => r.label === "anomaly");
 
-  // mau diem: do cho anomaly, xanh cho binh thuong (FR-09)
+  // point colors: red for anomaly, blue for normal (FR-09)
   const pointColors = anomalyFlags.map((a) => (a ? "#ff5252" : "#4fc3f7"));
   const pointRadius = anomalyFlags.map((a) => (a ? 5 : 2));
 
-  // FR-13: du bao tuyen tinh tren 60 diem cuoi cua kenh dang chon
+  // FR-13: linear forecast over the last 60 points of the selected channel
   let forecastLabels = [];
   let forecastValues = [];
   if (state.forecast && readings.length >= 5) {
@@ -264,7 +264,7 @@ function renderAnomalies(items) {
     .join("");
 }
 
-// ---------------------------------------------------------------- dong ho
+// ---------------------------------------------------------------- poll loop
 
 function selectDevice(deviceId) {
   state.selected = deviceId;
@@ -289,10 +289,10 @@ async function pollOnce() {
   }
 }
 
-// ---------------------------------------------------------------- khoi tao
+// ---------------------------------------------------------------- init
 
 function init() {
-  // danh sach kenh
+  // channel list
   els.channel.innerHTML = CHANNELS.map(
     (c) => `<option value="${c}"${c === state.channel ? " selected" : ""}>${c}</option>`
   ).join("");
