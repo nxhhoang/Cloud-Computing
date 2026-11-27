@@ -5,8 +5,9 @@ variable "aws_region" {
 }
 
 variable "suffix" {
-  description = "Hau to gan vao ten bucket/endpoint de tranh trung lap toan cuc"
+  description = "Hau to gan vao ten bucket/endpoint de tranh trung lap toan cuc. De trong se tu sinh ngau nhien."
   type        = string
+  default     = ""
 }
 
 variable "alert_email" {
@@ -24,4 +25,22 @@ variable "sim_interval_seconds" {
   description = "Chu ky phat reading cua simulator (giay) - NFR-02"
   type        = number
   default     = 5
+}
+
+variable "device_ids" {
+  description = "Danh sach thiet bi ao: moi thiet bi = 1 IoT thing + chung chi rieng (FR-01)"
+  type        = list(string)
+  default     = ["dev-01", "dev-02", "dev-03"]
+}
+
+variable "api_stage" {
+  description = "Ten stage cua API Gateway (docs/API.md vi du /dev)"
+  type        = string
+  default     = "dev"
+}
+
+variable "retrain_schedule" {
+  description = "Lich EventBridge kick hoat vong retrain (FR-12), vi du rate(7 days)"
+  type        = string
+  default     = "rate(7 days)"
 }
