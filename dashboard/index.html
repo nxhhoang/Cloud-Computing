@@ -10,17 +10,57 @@
 <body>
   <header>
     <h1>IoT Anomaly Detection</h1>
-    <!-- TODO (FR-09): danh sach thiet bi + trang thai (online/stale) -->
+    <span id="conn-status" class="status-dot off" title="Trạng thái kết nối API"></span>
   </header>
 
   <main>
-    <!-- TODO (FR-09): bieu do theo thoi gian cua tung kenh,
-         danh dau diem anomaly (do), diem so tren tooltip -->
-    <canvas id="chart"></canvas>
+    <div id="banner" class="banner hidden">
+      Chưa cấu hình <code>API_BASE_URL</code>. Chạy <code>make deploy</code> (script tự điền
+      từ <code>.env</code>) hoặc sửa <code>dashboard/config.js</code>.
+    </div>
 
-    <!-- TODO (FR-09): bang bat thuong gan day (device, thoi diem, diem so) -->
+    <!-- FR-09: device list + status (online/stale) -->
+    <section class="panel">
+      <h2>Thiết bị</h2>
+      <div id="devices" class="device-list">
+        <span class="muted">Đang tải…</span>
+      </div>
+    </section>
+
+    <!-- FR-09: time-series chart + FR-13: short-term forecast -->
+    <section class="panel">
+      <div class="controls">
+        <h2>Biểu đồ theo thời gian</h2>
+        <label>
+          Kênh
+          <select id="channel"></select>
+        </label>
+        <label class="forecast-toggle" title="FR-13: dự báo ngắn hạn 60 giây (hồi quy tuyến tính)">
+          <input type="checkbox" id="forecast"> Dự báo 60s
+        </label>
+      </div>
+      <canvas id="chart" aria-label="Biểu đồ cảm biến theo thời gian"></canvas>
+      <p class="muted small">
+        Điểm <span class="legend-dot anomaly"></span> màu đỏ = bất thường (di chuột xem điểm số).
+        Đường nét đứt = dự báo ngắn hạn.
+      </p>
+    </section>
+
+    <!-- FR-09: recent anomalies table -->
+    <section class="panel">
+      <h2>Bất thường gần đây</h2>
+      <table id="anomalies">
+        <thead>
+          <tr><th>Thời điểm</th><th>Thiết bị</th><th>Điểm số</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="3" class="muted">Chưa có dữ liệu</td></tr>
+        </tbody>
+      </table>
+    </section>
   </main>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
