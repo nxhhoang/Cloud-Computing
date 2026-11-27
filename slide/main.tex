@@ -21,11 +21,15 @@
 \usepackage{forest}
 \usepackage[linesnumbered, ruled]{algorithm2e}
 \usepackage{algorithmic}
-\usepackage{xcolor}
+
 \usepackage{colortbl}
 \usepackage{graphicx}
 \usepackage{diagbox}
 \usepackage{tikz}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
 \usetikzlibrary{positioning, shapes.geometric, arrows.meta}
 \usepackage{subcaption}
 % \captionsetup[subfigure]{labelsep=space}
@@ -33,7 +37,7 @@
 \usepackage{dsfont}
 \usepackage{stmaryrd}
 \usepackage{listings}
-\usepackage{xcolor}
+
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepackage[dvipsnames]{xcolor} % Sử dụng màu mở rộng
@@ -267,8 +271,10 @@
     \textbf{IoT}
     & \textbf{AWS IoT Core}
     & Thu nhận dữ liệu từ thiết bị IoT qua MQTT \\
-    & Amazon SNS
-    & Phân phối thông báo và cảnh báo \\
+    & Amazon DynamoDB
+    & Cơ sở dữ liệu NoSQL có khả năng mở rộng \\
+    & Amazon S3
+    & Lưu trữ file, phát sự kiện khi có file mới \\
     \midrule
 
     \textbf{Serverless}
@@ -276,10 +282,6 @@
     & Chạy code mà không cần tự quản lý máy chủ \\
     & Amazon API Gateway
     & Tạo API và chuyển request tới Lambda \\
-    & Amazon DynamoDB
-    & Cơ sở dữ liệu NoSQL có khả năng mở rộng \\
-    & Amazon S3
-    & Lưu trữ file, phát sự kiện khi có file mới \\
     & Amazon EventBridge
     & Định tuyến sự kiện và chạy tác vụ theo lịch \\
     & Amazon SQS \& Step Functions
@@ -296,169 +298,220 @@
 \end{frame}
 
 %---------------------------------------------------------
-\section{Iot on AWS}
-%---------------------------------------------------------
 
-\begin{frame}{AWS IoT -- Kiến trúc và các dịch vụ liên quan}
-  \centering
-  \resizebox{0.98\textwidth}{!}{%
-    \begin{tikzpicture}[
-        >=stealth,
-        svc/.style={
-          draw, rounded corners=3pt, align=center,
-          minimum width=2.45cm, text width=2.3cm,
-          minimum height=0.88cm,
-          inner sep=3pt, font=\scriptsize
-        },
-        arr/.style={->, thick},
-        lbl/.style={font=\tiny, inner sep=1.5pt, fill=white, opacity=0.9, text opacity=1}
-      ]
 
-      % --- HÀNG TRÊN: LUỒNG NÓNG (REAL-TIME HOT PATH) ---
-      \node[svc, fill=gray!12]   (edge)   at (0,    3.2) {\textbf{Thiết bị Edge}\\ Tín hiệu cảm biến};
-      \node[svc, fill=blue!14]   (core)   at (3.7,  3.2) {\textbf{AWS IoT Core}\\ Broker \& Rules};
-      \node[svc, fill=orange!16] (lambda) at (7.4,  3.2) {\textbf{AWS Lambda}\\ Chấm điểm bất thường};
-      \node[svc, fill=green!14]  (db)     at (11.3, 3.2) {\textbf{Amazon DynamoDB}\\ Trạng thái \& Cảnh báo};
 
-      % --- HÀNG DƯỚI: LUỒNG LẠNH (COLD PATH - DATA LAKE) ---
-      \node[svc, fill=cyan!14]   (s3)     at (7.4,  1.5) {\textbf{Amazon S3}\\ Lưu dữ liệu thô (Log)};
-      \node[svc, fill=gray!10]   (ml)     at (11.3, 1.5) {\textbf{Phân tích \& Train ML}\\ Cập nhật ngưỡng/model};
 
-      % --- NỀN TẢNG BẢO MẬT ---
-      \node[svc, fill=yellow!20, dashed, minimum width=13.75cm,
-      text width=13.3cm, minimum height=0.55cm] (iam) at (5.65, 0.3)
-      {\textbf{AWS IAM \& Chứng chỉ X.509} -- Xác thực TLS hai chiều và phân quyền dịch vụ};
 
-      % --- CÁC MŨI TÊN KẾT NỐI ---
-      % Luồng nóng
-      \draw[arr]      (edge)   -- node[above=2pt, lbl] {MQTT} (core);
-      \draw[arr]      (core)   -- node[above=2pt, lbl] {IoT Rule} (lambda);
-      \draw[arr, <->] (lambda) -- node[above=2pt, lbl] {Đọc/Ghi (ms)} (db);
 
-      % Luồng lạnh (Tách nhánh từ IoT Core)
-      \draw[arr]      (core)   |- node[pos=0.75, above=2pt, lbl] {IoT Rule} (s3);
-      \draw[arr]      (s3)     -- node[above=2pt, lbl] {Batch} (ml);
 
-      % Vòng lặp cập nhật model (nét đứt)
-      \draw[arr, dashed] (ml)  -- node[right=2pt, lbl] {Cập nhật} (db);
 
+
+
+
+\section{IoT on AWS}
+
+% Lệnh hỗ trợ chèn ảnh an toàn (tự hiện khung giữ chỗ nếu chưa có file ảnh)
+\providecommand{\awsimg}[3]{%
+  \IfFileExists{#1}{%
+    \includegraphics[width=#2, height=#3, keepaspectratio]{#1}%
+  }{%
+    \begin{tikzpicture}
+      \node[draw=gray!60, dashed, fill=gray!8, rounded corners=4pt,
+            minimum width=#2, minimum height=#3, align=center, font=\scriptsize, text width=0.85*#2] {
+        \textbf{[Chèn ảnh: \texttt{\detokenize{#1}}]}\\[4pt]
+        Tải từ AWS Docs
+      };
     \end{tikzpicture}%
-  }
+  }%
+}
 
-  \vspace{0.15cm}
+%---------------------------------------------------------
+% SLIDE 1: KIẾN TRÚC TỔNG QUAN NHẬN DIỆN BẤT THƯỜNG TỪ EDGE
+%---------------------------------------------------------
+\begin{frame}{Kiến trúc Nhận diện Bất thường từ Edge trên AWS}
+  \centering
+  \begin{tikzpicture}[
+      >=Stealth,
+      svc/.style={
+        draw=black!40, rounded corners=4pt, align=center,
+        minimum width=2.45cm, text width=2.35cm,
+        minimum height=0.85cm, inner sep=3pt, font=\scriptsize
+      },
+      arr/.style={->, thick, black!75},
+      lbl/.style={font=\tiny, inner sep=2pt}
+    ]
+
+    % Luồng nóng (Real-time)
+    \node[svc, fill=gray!12]   (edge)   at (0,    3.0) {\textbf{Thiết bị Edge}\\ Tín hiệu cảm biến};
+    \node[svc, fill=blue!12]   (core)   at (3.3,  3.0) {\textbf{AWS IoT Core}\\ Broker \& Rules};
+    \node[svc, fill=orange!15] (lambda) at (6.6,  3.0) {\textbf{AWS Lambda}\\ Chấm điểm bất thường};
+    \node[svc, fill=green!12]  (db)     at (10.0, 3.0) {\textbf{Amazon DynamoDB}\\ Trạng thái \& Cảnh báo};
+
+    % Luồng lạnh (Batch/ML)
+    \node[svc, fill=cyan!12]   (s3)     at (6.6,  1.45) {\textbf{Amazon S3}\\ Lưu dữ liệu thô};
+    \node[svc, fill=gray!10]   (ml)     at (10.0, 1.45) {\textbf{Phân tích \& Train ML}\\ Cập nhật ngưỡng};
+
+    % Nền tảng bảo mật
+    \node[svc, fill=yellow!18, dashed, minimum width=12.4cm,
+          text width=12.0cm, minimum height=0.5cm] (iam) at (5.0, 0.25)
+          {\textbf{AWS IAM \& Chứng chỉ X.509} -- Xác thực TLS hai chiều và phân quyền dịch vụ};
+
+    % Các mũi tên kết nối
+    \draw[arr]         (edge)   -- node[above, lbl] {MQTT} (core);
+    \draw[arr]         (core)   -- node[above, lbl] {IoT Rule} (lambda);
+    \draw[arr, <->]    (lambda) -- node[above, lbl] {Đọc/Ghi} (db);
+    \draw[arr]         (core)   |- node[below left, lbl] {IoT Rule} (s3);
+    \draw[arr]         (s3)     -- node[above, lbl] {Batch} (ml);
+    \draw[arr, dashed] (ml)     -- node[right, lbl] {Cập nhật} (db);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
   \begin{flushleft}
     \scriptsize
-    \textbf{Luồng dữ liệu nóng (Real-time):} Edge $\xrightarrow{\text{MQTT}}$ \textbf{IoT Core} $\xrightarrow{\text{Rule}}$ Lambda $\leftrightarrow$ \textbf{DynamoDB} (đối chiếu lịch sử tức thì và ghi nhận bất thường theo thời gian thực).\\
-    \textbf{Luồng dữ liệu lạnh (Batch/ML):} \textbf{IoT Core} $\xrightarrow{\text{Rule}}$ \textbf{S3} $\rightarrow$ Train ML $\dashrightarrow$ \textbf{DynamoDB} (lưu trữ log dài hạn để huấn luyện và cập nhật lại ngưỡng nhận diện).
+    \textbf{Luồng dữ liệu nóng:} Edge $\xrightarrow{\text{MQTT}}$ \textbf{IoT Core} $\xrightarrow{\text{Rule}}$ Lambda $\leftrightarrow$ \textbf{DynamoDB} để đối chiếu lịch sử và bắt bất thường tức thì.\\
+    \textbf{Luồng dữ liệu lạnh:} \textbf{IoT Core} $\xrightarrow{\text{Rule}}$ \textbf{S3} $\rightarrow$ Train ML $\dashrightarrow$ \textbf{DynamoDB} để lưu log dài hạn và huấn luyện lại mô hình.
   \end{flushleft}
 \end{frame}
 
-
-
-\begin{frame}{AWS IoT Core -- Cơ chế MQTT Message Broker}
+%---------------------------------------------------------
+% SLIDE 2: GIỚI THIỆU AWS IOT CORE
+%---------------------------------------------------------
+\begin{frame}{AWS IoT Core -- Kết nối thiết bị với đám mây}
   \small
-  \begin{columns}[c,onlytextwidth]
-    % --- CỘT TRÁI: GIẢI THÍCH NGẮN GỌN ---
-    \column{0.42\textwidth}
+  \begin{columns}[T,onlytextwidth]
+    % --- CỘT TRÁI: DIỄN ĐẠT DỄ HIỂU, TRỌNG TÂM ---
+    \column{0.48\textwidth}
     \begin{itemize}
-      \setlength{\itemsep}{0.45em}
-      \item \textbf{Mô hình Publish / Subscribe:} Tách biệt hoàn toàn bên gửi (Publisher) và bên nhận (Subscriber).
-      \item \textbf{Giao tiếp theo Topic:} Dữ liệu được phân loại theo đường dẫn phân cấp (VD: \texttt{edge/motor1/vib}).
-      \item \textbf{Quản lý hoàn toàn:} Tự động mở rộng hàng triệu kết nối qua TLS mà không cần tự dựng Server.
+      \setlength{\itemsep}{0.65em}
+      \item \textbf{Khái niệm:} Dịch vụ trung gian giúp các thiết bị IoT kết nối và gửi dữ liệu lên đám mây AWS an toàn mà không cần tự dựng máy chủ.
+      \item \textbf{Tiếp nhận \& Chuyển tin:} Nhận dữ liệu từ thiết bị gửi lên qua giao thức nhẹ \textbf{MQTT} và phân phối tới đúng nơi cần nhận.
+      \item \textbf{Tự động phân luồng:} Dùng câu lệnh lọc giống SQL để tự động chuyển tiếp dữ liệu sang các dịch vụ lưu trữ hoặc xử lý như Lambda, DynamoDB, S3.
+      \item \textbf{Lưu trạng thái khi mất mạng:} Ghi nhớ trạng thái mới nhất của thiết bị để đồng bộ lại ngay khi có kết nối.
+      \item \textbf{Bảo mật chặt chẽ:} Chỉ cho phép thiết bị có thẻ chứng thực hợp lệ mới được kết nối và gửi dữ liệu.
     \end{itemize}
 
-    % --- CỘT PHẢI: SƠ ĐỒ TIKZ MINH HỌA BROKER ---
-    \column{0.55\textwidth}
+    % --- CỘT PHẢI: SƠ ĐỒ MINH HỌA TRỰC QUAN ---
+    \column{0.49\textwidth}
     \centering
+    
     \begin{tikzpicture}[
-        >=stealth,
-        nodeStyle/.style={draw, rounded corners=3pt, align=center, font=\scriptsize, inner sep=4pt, minimum height=0.75cm},
-        arr/.style={->, thick}
+        >=Stealth,
+        box/.style={draw=blue!55!black, rounded corners=3pt, align=center, font=\scriptsize, inner sep=4pt}
       ]
+      % Khung bao ngoài: AWS IoT Core (dịch từ y=0 lên y=1.0)
+      \node[draw=blue!70!black, thick, fill=blue!5, rounded corners=5pt,
+            minimum width=5.6cm, minimum height=5.6cm, anchor=north] (iotcore) at (0, 1.0) {};
+      \node[font=\footnotesize\bfseries\color{blue!80!black}, anchor=north] at (0, 0.85) {AWS IoT Core};
 
-      % Publishers (Trái)
-      \node[nodeStyle, fill=gray!12, text width=2.1cm] (p1) at (0, 2.2) {\textbf{Edge Motor 1}\\ \tiny Cảm biến rung};
-      \node[nodeStyle, fill=gray!12, text width=2.1cm] (p2) at (0, 0.6) {\textbf{Edge Motor 2}\\ \tiny Cảm biến nhiệt};
-
-      % Broker (Giữa)
-      \node[nodeStyle, fill=blue!15, text width=2.2cm, minimum height=2.6cm] (broker) at (3.1, 1.4) {
-        \textbf{AWS IoT}\\
-        \textbf{Message Broker}\\[0.2cm]
-        \tiny \fbox{\texttt{edge/+/vib}}\\
-        \vspace{0.1cm}
-        \tiny \fbox{\texttt{edge/+/temp}}
+      % Tầng 1: Cổng kết nối & Bảo mật (dịch từ -1.0 lên 0)
+      \node[box, fill=white, minimum width=5.0cm, minimum height=0.65cm] (gw) at (0, 0) {
+        \textbf{Cổng kết nối (Gateway)} {\tiny -- Kiểm tra bảo mật}
       };
 
-      % Subscribers (Phải)
-      \node[nodeStyle, fill=orange!15, text width=2.1cm] (s1) at (6.2, 2.2) {\textbf{IoT Rules Engine}\\ \tiny Kích hoạt Lambda/S3};
-      \node[nodeStyle, fill=green!12, text width=2.1cm] (s2) at (6.2, 0.6) {\textbf{App / Dashboard}\\ \tiny Giám sát trực tiếp};
+      % Tầng 2: Trạm trung chuyển tin nhắn (dịch từ -2.3 lên -1.3)
+      \node[box, fill=blue!15, minimum width=5.0cm, minimum height=0.8cm] (broker) at (0, -1.3) {
+        \textbf{Trạm trung chuyển (Message Broker)}\\ {\tiny Nhận và chuyển tiếp bản tin MQTT}
+      };
 
-      % Mũi tên Publish
-      \draw[arr] (p1.east) -- node[above, font=\tiny] {Publish} (broker.west |- p1.east);
-      \draw[arr] (p2.east) -- node[above, font=\tiny] {Publish} (broker.west |- p2.east);
+      % Tầng 3: 3 chức năng chính bên trong (dịch từ -4.15 lên -3.15)
+      \node[box, fill=orange!15, minimum width=1.55cm, text width=1.42cm, minimum height=1.55cm] (rule) at (-1.72, -3.15) {
+        \textbf{Bộ lọc luật}\\ {\tiny Chuyển sang S3, Lambda}
+      };
+      \node[box, fill=green!14, minimum width=1.55cm, text width=1.42cm, minimum height=1.55cm] (shadow) at (0, -3.15) {
+        \textbf{Bản sao ảo}\\ {\tiny Giữ trạng thái khi mất mạng}
+      };
+      \node[box, fill=purple!12, minimum width=1.55cm, text width=1.42cm, minimum height=1.55cm] (reg) at (1.72, -3.15) {
+        \textbf{Danh bạ}\\ {\tiny Quản lý mã thiết bị}
+      };
 
-      % Mũi tên Subscribe
-      \draw[arr] (broker.east |- s1.west) -- node[above, font=\tiny] {Subscribe} (s1.west);
-      \draw[arr] (broker.east |- s2.west) -- node[above, font=\tiny] {Subscribe} (s2.west);
-
+      % Mũi tên nội bộ (tự động nối theo tên node)
+      \draw[<->, thick, black!75] (gw.south) -- (broker.north);
+      \draw[<->, thick, black!75] (broker.south -| rule.north) -- (rule.north);
+      \draw[<->, thick, black!75] (broker.south) -- (shadow.north);
+      \draw[<->, thick, black!75] (broker.south -| reg.north) -- (reg.north);
     \end{tikzpicture}
   \end{columns}
 \end{frame}
 
-\begin{frame}{AWS IoT Core -- Kết nối thiết bị với đám mây}
+
+%---------------------------------------------------------
+% SLIDE 3: CƠ CHẾ MQTT MESSAGE BROKER (CÓ HÌNH VẼ)
+%---------------------------------------------------------
+\begin{frame}{AWS IoT Core -- Cơ chế MQTT Message Broker}
   \small
-  \begin{columns}[T,onlytextwidth]
-    \column{0.58\textwidth}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.44\textwidth}
     \begin{itemize}
-      \item \textbf{Định nghĩa:} dịch vụ được quản lý hoàn toàn,
-        giúp \textbf{thiết bị IoT kết nối an toàn} với đám mây
-        và với nhau, không cần tự dựng máy chủ.
-      \item \textbf{Giao thức:} \textbf{MQTT}, HTTPS, WebSocket.
-      \item \textbf{Message broker:} nhận và \textbf{định tuyến
-        tin nhắn} theo mô hình publish/subscribe.
-      \item \textbf{Rules Engine:} lọc dữ liệu bằng câu lệnh
-        giống SQL, rồi \textbf{chuyển tới dịch vụ khác}
-        (Lambda, DynamoDB, S3, SNS, \ldots).
-      \item \textbf{Bảo mật:} xác thực thiết bị bằng
-        \textbf{chứng chỉ X.509}, phân quyền bằng policy.
+      \setlength{\itemsep}{0.5em}
+      \item \textbf{Mô hình Publish / Subscribe:} Tách biệt hoàn toàn bên gửi \textit{Publisher} và bên nhận \textit{Subscriber}.
+      \item \textbf{Cấu trúc Topic phân cấp:} Phân tách bằng dấu \texttt{/}, hỗ trợ ký tự đại diện \texttt{+} cho một cấp và \texttt{\#} cho nhiều cấp.
+      \item \textbf{Bản tin Payload:} Thường định dạng JSON hoặc nhị phân, kích thước tối đa \textbf{128 KB} mỗi gói tin.
     \end{itemize}
-    \column{0.38\textwidth}
-    \begin{block}{Mô hình Publish / Subscribe}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Thiết bị} publish lên một \textit{topic}
-        \item \textbf{Broker} nhận và chuyển tiếp
-        \item \textbf{Bên đăng ký} (subscriber) nhận tin
-      \end{itemize}
-      \vspace{0.1cm}
-      \textit{Ví dụ:} cảm biến publish lên topic
-      \texttt{sensor/temp}, Rule lọc nhiệt độ vượt ngưỡng
-      rồi gọi Lambda hoặc SNS.
-    \end{block}
+
+    \column{0.53\textwidth}
+    \centering
+    \begin{tikzpicture}[
+        >=Stealth,
+        nodeStyle/.style={draw=black!40, rounded corners=4pt, align=center, font=\scriptsize, inner sep=4pt, minimum height=0.8cm},
+        arr/.style={->, thick, black!75}
+      ]
+
+      \node[nodeStyle, fill=gray!12, text width=2.1cm] (p1) at (0, 2.2) {\textbf{Edge Motor 1}\\ \tiny Cảm biến rung};
+      \node[nodeStyle, fill=gray!12, text width=2.1cm] (p2) at (0, 0.6) {\textbf{Edge Motor 2}\\ \tiny Cảm biến nhiệt};
+
+      \node[nodeStyle, fill=blue!12, text width=2.3cm, minimum height=2.6cm] (broker) at (3.15, 1.4) {
+        \textbf{AWS IoT}\\
+        \textbf{Message Broker}\\[0.25cm]
+        \tiny \fbox{\texttt{edge/+/vib}}\\[0.15cm]
+        \tiny \fbox{\texttt{edge/+/temp}}
+      };
+
+      \node[nodeStyle, fill=orange!15, text width=2.1cm] (s1) at (6.3, 2.2) {\textbf{IoT Rules Engine}\\ \tiny Kích hoạt Lambda/S3};
+      \node[nodeStyle, fill=green!12, text width=2.1cm] (s2) at (6.3, 0.6) {\textbf{App / Dashboard}\\ \tiny Giám sát trực tiếp};
+
+      \draw[arr] (p1.east) -- node[above, font=\tiny] {Publish} (broker.west |- p1.east);
+      \draw[arr] (p2.east) -- node[above, font=\tiny] {Publish} (broker.west |- p2.east);
+      \draw[arr] (broker.east |- s1.west) -- node[above, font=\tiny] {Subscribe} (s1.west);
+      \draw[arr] (broker.east |- s2.west) -- node[above, font=\tiny] {Subscribe} (s2.west);
+    \end{tikzpicture}
   \end{columns}
 \end{frame}
 
+%---------------------------------------------------------
+% SLIDE 4: CÁC CƠ CHẾ TRUYỀN TIN TRONG AWS IOT MQTT
+%---------------------------------------------------------
 
-
+%---------------------------------------------------------
+% SLIDE 5: KHÁI NIỆM AMAZON DYNAMODB
+%---------------------------------------------------------
 \begin{frame}{Amazon DynamoDB -- Khái niệm \& Mô hình dữ liệu}
   \small
-  \begin{itemize}
-    \setlength{\itemsep}{0.6em}
-    \item \textbf{Định nghĩa:} Cơ sở dữ liệu NoSQL quản lý hoàn toàn theo mô hình \textit{Serverless}, hỗ trợ đồng thời dữ liệu dạng \textbf{Key-Value} và \textbf{Document}.
-    \item \textbf{Cấu trúc lưu trữ:}
-          \begin{itemize}
-            \setlength{\itemsep}{0.25em}
-            \item \textbf{Table:} Tập hợp các bản ghi dữ liệu, không yêu cầu lược đồ cố định \textit{Schema-less}.
-            \item \textbf{Item:} Đơn vị bản ghi dữ liệu tương đương một hàng, kích thước tối đa \textbf{400 KB}.
-            \item \textbf{Attribute:} Các cặp tên -- giá trị bên trong mỗi Item, hỗ trợ cấu trúc lồng nhau dạng JSON.
-          \end{itemize}
-    \item \textbf{Khóa chính -- Primary Key:} Dùng để định danh duy nhất và truy xuất trực tiếp từng Item, cấu tạo từ \textit{Partition Key} đơn hoặc kết hợp với \textit{Sort Key}.
-    \item \textbf{Đặc tính cốt lõi:} Hiệu năng đọc/ghi nhất quán ở mức \textbf{mili-giây}, tự động phân vùng và sao lưu trên nhiều trung tâm dữ liệu.
-  \end{itemize}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \setlength{\itemsep}{0.55em}
+      \item \textbf{Định nghĩa:} Cơ sở dữ liệu NoSQL quản lý hoàn toàn theo mô hình \textit{Serverless}, hỗ trợ dữ liệu dạng \textbf{Key-Value} và \textbf{Document}.
+      \item \textbf{Cấu trúc lưu trữ:}
+            \begin{itemize}
+              \setlength{\itemsep}{0.2em}
+              \item \textbf{Table:} Tập hợp các bản ghi, không ép lược đồ cố định \textit{Schema-less}.
+              \item \textbf{Item:} Đơn vị bản ghi tương đương một hàng, kích thước tối đa \textbf{400 KB}.
+              \item \textbf{Attribute:} Các cặp tên -- giá trị bên mỗi Item.
+            \end{itemize}
+      \item \textbf{Khóa chính -- Primary Key:} Định danh duy nhất từng Item, gồm \textit{Partition Key} đơn hoặc kết hợp với \textit{Sort Key}.
+      \item \textbf{Đặc tính cốt lõi:} Tốc độ đọc/ghi nhất quán ở mức \textbf{mili-giây}, tự động phân vùng dữ liệu.
+    \end{itemize}
+
+    \column{0.42\textwidth}
+    \centering
+    \awsimg{./images/aws/dynamodb-structure.png}{0.98\linewidth}{4.5cm}
+  \end{columns}
 \end{frame}
 
-
-
+%---------------------------------------------------------
+% SLIDE 6: KHÁI NIỆM AMAZON S3
+%---------------------------------------------------------
 \begin{frame}{Amazon S3 -- Khái niệm \& Mô hình lưu trữ}
   \small
   \begin{itemize}
@@ -469,12 +522,48 @@
             \setlength{\itemsep}{0.25em}
             \item \textbf{Bucket:} Không gian lưu trữ cấp cao nhất để chứa các đối tượng, với tên Bucket là duy nhất trên toàn cầu.
             \item \textbf{Object:} Đơn vị lưu trữ cơ bản gồm dữ liệu tệp tối đa \textbf{5 TB} đi kèm siêu dữ liệu \textit{Metadata}.
-            \item \textbf{Key:} Chuỗi định danh duy nhất của mỗi Object trong Bucket, dùng để mô phỏng đường dẫn tệp.
           \end{itemize}
     \item \textbf{Cơ chế bất biến -- Immutable:} Không cho phép chỉnh sửa một phần nội dung bên trong Object; muốn cập nhật buộc phải ghi đè toàn bộ tệp mới.
     \item \textbf{Đặc tính cốt lõi:} Độ bền dữ liệu cao, mở rộng không giới hạn và hỗ trợ phân tầng lưu trữ tự động.
   \end{itemize}
 \end{frame}
+%---------------------------------------------------------
+% SLIDE 7: KHI NÀO NÊN DÙNG DYNAMODB VÀ S3 (DẠNG THẺ THOÁNG)
+%---------------------------------------------------------
+\begin{frame}{Amazon DynamoDB vs Amazon S3 -- Khi nào nên dùng?}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    % Cột DynamoDB
+    \column{0.47\textwidth}
+    \begin{tikzpicture}
+      \node[fill=blue!12, draw=blue!40, rounded corners=4pt, text width=0.95\linewidth, inner sep=8pt, align=left] {
+        \textbf{\color{blue!75!black}\normalsize Chọn Amazon DynamoDB khi:}\\[6pt]
+        $\bullet$ Cần tốc độ đọc/ghi cực nhanh tính bằng \textbf{mili-giây}.\\[4pt]
+        $\bullet$ Dữ liệu có kích thước nhỏ, dưới \textbf{400 KB}, cần cập nhật từng thuộc tính riêng lẻ.\\[4pt]
+        $\bullet$ Phục vụ \textbf{luồng thời gian thực}: lưu trạng thái thiết bị, cửa sổ dữ liệu gần nhất và ngưỡng cảnh báo.
+      };
+    \end{tikzpicture}
+
+    % Cột S3
+    \column{0.47\textwidth}
+    \begin{tikzpicture}
+      \node[fill=cyan!12, draw=teal!50, rounded corners=4pt, text width=0.95\linewidth, inner sep=8pt, align=left] {
+        \textbf{\color{teal!80!black}\normalsize Chọn Amazon S3 khi:}\\[6pt]
+        $\bullet$ Cần lưu trữ \textbf{tệp tin dung lượng lớn} lên tới \textbf{5 TB} với chi phí lưu trữ cực thấp.\\[4pt]
+        $\bullet$ Dữ liệu mang tính bất biến, ghi một lần và đọc lại theo lô để phân tích.\\[4pt]
+        $\bullet$ Phục vụ \textbf{luồng dài hạn}: xây dựng Data Lake gom log cảm biến thô để huấn luyện lại mô hình AI/ML.
+      };
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+
+
+
+
+
+
+
 
 % Nhớ khai báo \usepackage{booktabs, array} ở đầu tài liệu (preamble)
 \begin{frame}{So sánh Amazon DynamoDB và Amazon S3 -- Khi nào nên dùng?}
@@ -693,39 +782,6 @@
   \end{columns}
 \end{frame}
 
-% % ============ DYNAMODB ============
-% \begin{frame}{Amazon DynamoDB}
-%   \small
-%   \begin{columns}[T,onlytextwidth]
-%     \column{0.58\textwidth}
-%     \begin{itemize}
-%       \item \textbf{Định nghĩa:} cơ sở dữ liệu \textbf{NoSQL
-%         dạng key-value/document}, được quản lý hoàn toàn (fully
-%         managed).
-%       \item \textbf{Hiệu năng:} độ trễ \textbf{mili-giây một chữ
-%         số}, tự động mở rộng theo tải.
-%       \item \textbf{Mô hình dữ liệu:} table $\rightarrow$
-%         item $\rightarrow$ attribute, truy cập qua
-%         \textbf{partition key}.
-%       \item \textbf{Ứng dụng:} lưu dữ liệu cho \textbf{CRUD API}
-%         (Create, Read, Update, Delete) cùng Lambda.
-%     \end{itemize}
-%     \column{0.38\textwidth}
-%     \begin{block}{Ví dụ bảng \texttt{Users}}
-%       \footnotesize
-%       \begin{itemize}
-%         \item \textbf{Partition key:} \texttt{userId}
-%         \item \textbf{Item:} một bản ghi (một user)
-%         \item \textbf{Attribute:} \texttt{name}, \texttt{email},
-%           \ldots (mỗi item có thể khác nhau)
-%       \end{itemize}
-%       \vspace{0.1cm}
-%       \textbf{CRUD:} \texttt{PutItem}, \texttt{GetItem},
-%       \texttt{UpdateItem}, \texttt{DeleteItem}
-%     \end{block}
-%   \end{columns}
-% \end{frame}
-
 % ============ EVENTBRIDGE ============
 \begin{frame}{Amazon EventBridge}
   \small
@@ -745,7 +801,7 @@
         (event-driven), tách rời (decouple) các microservice.
     \end{itemize}
 
-    \column{0.38\textwidth}
+    \column{0.4\textwidth}
     \begin{figure}[h]
       \centering
       \includegraphics[width=\textwidth]{images/aws/service_eventbridge_conceptual.png}
@@ -755,36 +811,71 @@
   \end{columns}
 \end{frame}
 
-% ============ SQS & STEP FUNCTIONS ============
-\begin{frame}{Amazon SQS \& AWS Step Functions}
+% ============ STEP FUNCTIONS ============
+\begin{frame}{AWS Step Functions}
+  \small
+  \begin{columns}[onlytextwidth]
+    \column{0.58\textwidth}
+    \begin{itemize}
+      \item \textbf{Định nghĩa:} dịch vụ \textbf{điều phối quy trình}
+        serverless bằng mô hình \textbf{State Machine}.
+      \item \textbf{Cơ chế hoạt động:} định nghĩa luồng bằng
+        \textbf{Amazon States Language (JSON)} $\rightarrow$ chuyển đổi
+        giữa các \textbf{State} (Task, Choice, Parallel, Wait).
+      \item \textbf{Xử lý lỗi tự động:} tích hợp sẵn cơ chế
+        \textbf{Retry} - \textbf{Catch} và
+        lưu lịch sử thực thi từng bước.
+      \item \textbf{Ứng dụng:} kết nối nhiều dịch vụ (Lambda,
+        SQS, DynamoDB, SageMaker) thành quy trình nghiệp vụ hoặc
+        pipeline hoàn chỉnh.
+    \end{itemize}
+
+    \column{0.4\textwidth}
+    \begin{figure}[h]
+      \centering
+      \includegraphics[width=\textwidth]{images/aws/steps-function.png}
+      \label{fig:stepfunctions}
+      {\footnotesize Nguồn: \href{https://tsh.io/blog/aws-step-functions-local-tutorial}{How to develop \& test AWS Step Functions locally? With Step Functions Local!}}
+    \end{figure}
+  \end{columns}
+\end{frame}
+
+% ============ SNS & SQS ============
+\begin{frame}{Amazon SNS \& Amazon SQS}
   \small
   \begin{columns}[T,onlytextwidth]
     \column{0.48\textwidth}
-    \begin{block}{Amazon SQS}
+    \vspace{-0.5cm}
+    \begin{block}{Amazon SNS (Pub/Sub)}
       \begin{itemize}
-        \item \textbf{Định nghĩa:} dịch vụ \textbf{hàng đợi
-          tin nhắn} (message queue) được quản lý hoàn toàn.
-        \item \textbf{Chức năng:} \textbf{tách rời} (decouple)
-          producer và consumer, xử lý \textbf{bất đồng bộ},
-          chịu tải đột biến.
+        \item \textbf{Định nghĩa:} dịch vụ \textbf{gửi thông báo}
+          (Simple Notification) theo mô hình Publish/Subscribe.
+        \item \textbf{Chức năng:} phát thông điệp đồng thời tới
+          \textbf{nhiều bên nhận} (SQS, Lambda, Email,...).
       \end{itemize}
     \end{block}
     \column{0.48\textwidth}
-    \begin{block}{AWS Step Functions}
+    \vspace{-0.5cm}
+    \begin{block}{Amazon SQS (Message Queue)}
       \begin{itemize}
-        \item \textbf{Định nghĩa:} dịch vụ \textbf{điều phối
-          workflow} bằng state machine trực quan.
-
-        \item \textbf{Chức năng:} nối nhiều bước/Lambda theo thứ
-          tự, rẽ nhánh, \textbf{thử lại} và xử lý lỗi.
+        \item \textbf{Định nghĩa:} dịch vụ \textbf{hàng đợi tin nhắn}
+          (Simple Queue) được quản lý hoàn toàn.
+        \item \textbf{Chức năng:} \textbf{tách rời} producer và consumer, lưu đệm xử lý \textbf{bất đồng bộ},
+          chịu tải đột biến.
       \end{itemize}
-      \vspace{0.2cm}
     \end{block}
   \end{columns}
-  \vspace{0.2cm}
-  \textbf{Kết hợp:} SQS đệm công việc $\rightarrow$ Lambda xử lý
-  $\rightarrow$ Step Functions điều phối cả quy trình.
+  \vspace{-0.25cm}
+  \begin{figure}[h]
+    \centering
+    \includegraphics[width=0.4\textwidth]{images/aws/sns-sqs.png}
+    % \caption{}
+    {\\ \footnotesize Nguồn: \href{https://viblo.asia/p/aws-su-khac-biet-giua-sqs-va-sns-gAm5yyxA5db}{AWS: Sự khác biệt giữa SQS và SNS}}
+    \label{fig:exa}
+    
+  \end{figure}
 \end{frame}
+
 
 %=============================================%
 \section{Machine Learning on AWS}
