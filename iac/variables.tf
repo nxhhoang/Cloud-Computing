@@ -1,46 +1,46 @@
 variable "aws_region" {
-  description = "AWS region trien khai"
+  description = "AWS region to deploy into"
   type        = string
   default     = "ap-southeast-1"
 }
 
 variable "suffix" {
-  description = "Hau to gan vao ten bucket/endpoint de tranh trung lap toan cuc. De trong se tu sinh ngau nhien."
+  description = "Suffix appended to bucket/endpoint names to avoid global collisions. Leave empty to auto-generate."
   type        = string
   default     = ""
 }
 
 variable "alert_email" {
-  description = "Email nguoi van hanh nhan canh bao SNS"
+  description = "Operator email receiving SNS alerts"
   type        = string
 }
 
 variable "budget_limit_usd" {
-  description = "Ngan sach toi da (USD) cho budget alert - NFR-04"
+  description = "Maximum monthly budget for budget alerts - NFR-04"
   type        = number
   default     = 5
 }
 
 variable "sim_interval_seconds" {
-  description = "Chu ky phat reading cua simulator (giay) - NFR-02"
+  description = "Reading publish interval of the simulator in seconds - NFR-02"
   type        = number
   default     = 5
 }
 
 variable "device_ids" {
-  description = "Danh sach thiet bi ao: moi thiet bi = 1 IoT thing + chung chi rieng (FR-01)"
+  description = "Virtual device list: each device gets its own IoT thing + certificate (FR-01)"
   type        = list(string)
   default     = ["dev-01", "dev-02", "dev-03"]
 }
 
 variable "api_stage" {
-  description = "Ten stage cua API Gateway (docs/API.md vi du /dev)"
+  description = "API Gateway stage name (docs/API.md example: /dev)"
   type        = string
   default     = "dev"
 }
 
 variable "retrain_schedule" {
-  description = "Lich EventBridge kick hoat vong retrain (FR-12), vi du rate(7 days)"
+  description = "EventBridge schedule for the retrain loop (FR-12), e.g. rate(7 days)"
   type        = string
   default     = "rate(7 days)"
 }
