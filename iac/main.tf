@@ -1,4 +1,4 @@
-# Wire up all infrastructure modules - diagram in report/text/system-architecture.tex
+# Wire up all infrastructure modules - diagram in report/text/system-architecture.tex.
 # Dependency order: storage -> notify -> lambda -> (api, iot, schedule); budget is standalone.
 # Before running: ./scripts/package_lambdas.sh (creates lambdas/*/.build for archive_file).
 
