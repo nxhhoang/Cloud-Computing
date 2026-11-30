@@ -6,9 +6,26 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.4"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.4"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.5"
+    }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.4"
+    }
   }
 
-  # TODO: remote state de ca nhom cung lam khong xung dot
+  # Decision: local state (single-person demo, no pre-created state bucket needed).
+  # For team use: uncomment below and create the bucket + lock first.
   # backend "s3" {
   #   bucket       = "skab-tfstate-<suffix>"
   #   key          = "skab-anomaly/terraform.tfstate"
