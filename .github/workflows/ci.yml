@@ -1,21 +1,5 @@
 name: CI
 
-# ==========================================================================
-# Workflow kiem chung tu dong ma nguon (static) + chay test tren GitHub Actions.
-#
-# Job "static": CHI phan tich, KHONG thuc thi code:
-#   - Python : compileall (syntax) + flake8 (chi bat loi nghi trong: E9, F*)
-#   - JS     : node --check (syntax)
-#   - Bash   : bash -n (syntax, khong chay)
-#   - HCL    : terraform init -backend=false + terraform validate
-#              (chi kiem tra cau hinh theo schema provider, khong goi AWS)
-#
-# Job "test": thuc thi pytest cho 3 ham Lambda - nhung tren may ao cua GitHub,
-# KHONG phai may cua ban (muc dich: han che chay code cuc bo).
-#
-# Tat ca chi chay khi thay doi trong lambdas/ iac/ dashboard/ scripts/ Makefile.
-# ==========================================================================
-
 on:
   push:
     branches: [main, master]
@@ -36,15 +20,13 @@ on:
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
-# Push lien tuc thi chi giu lan chay moi nhat cua tung branch
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # ---------------------------------------------------------------- static
   static:
-    name: Static checks (khong thuc thi code)
+    name: Static checks
     runs-on: ubuntu-latest
 
     steps:
@@ -56,10 +38,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Python syntax check (compileall - khong chay module)
+      - name: Python syntax check
         run: python -m compileall -q lambdas
 
-      - name: Python lint (flake8 - chi loi nghi trong E9 + pyflakes)
+      - name: Python lint
         run: |
           pip install flake8
           flake8 --select=E9,F --extend-exclude=.build lambdas
@@ -71,7 +53,7 @@ jobs:
             node --check "$f"
           done
 
-      - name: Shell syntax check (bash -n - khong thuc thi)
+      - name: Shell syntax check (bash -n)
         run: |
           for f in scripts/*.sh; do
             echo "checking $f"
@@ -84,8 +66,6 @@ jobs:
           terraform_version: 1.9.8
           terraform_wrapper: false
 
-      # archive_file trong iac/modules/lambda tro vao lambdas/<fn>/.build
-      # (gitignored) - tao thu muc gia de cau hinh khoi bao loi duong dan
       - name: Create placeholder .build directories
         run: |
           for fn in ingest query retrain; do
@@ -93,20 +73,16 @@ jobs:
             cp "lambdas/$fn/handler.py" "lambdas/$fn/.build/handler.py"
           done
 
-      # validate chi doi chieu cau hinh voi schema cua provider AWS,
-      # khong can credentials va khong tao tai nguyen that
       - name: Terraform init (providers only, no backend)
         run: terraform -chdir=iac init -backend=false -input=false
 
       - name: Terraform validate
         run: terraform -chdir=iac validate
 
-      # fmt chi la van de tham my - khong chan CI, chi bao de biet
       - name: Terraform fmt (informational only)
         run: terraform -chdir=iac fmt -check -recursive
         continue-on-error: true
 
-  # ---------------------------------------------------------------- test
   test:
     name: pytest ${{ matrix.fn }}
     runs-on: ubuntu-latest
