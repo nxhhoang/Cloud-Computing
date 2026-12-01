@@ -19,7 +19,7 @@ Hệ thống theo phong cách \textbf{event-driven serverless}: không có một
     \label{fig:arch-component}
 \end{figure}
 
-Sơ đồ~\ref{fig:arch-component} thể hiện hai cụm chính: (i) \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; (ii) \textbf{vòng huấn luyện lại} từ EventBridge qua Step Functions đến hàm huấn luyện, đọc dữ liệu thô trên S3 và ghi phiên bản mô hình mới. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
+Sơ đồ~\ref{fig:arch-component} thể hiện \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; mô hình ban đầu do nhà phát triển huấn luyện offline và tải lên bucket model. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
 
 \subsection{Mô hình dữ liệu}
 
@@ -77,23 +77,6 @@ Dữ liệu thô (data lake) và mô hình nằm trên S3. Bucket \emph{raw} lư
     \item Giao diện vẽ biểu đồ từng kênh cảm biến, tô đậm điểm \texttt{label=anomaly}; gọi \texttt{GET /devices/\{id\}/anomalies} để hiển thị danh sách bất thường gần đây và tự làm mới theo chu kỳ.
 \end{enumerate}
 
-\subsubsection{Huấn luyện lại mô hình định kỳ}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.98\linewidth]{image/arch/seq-retrain.pdf}
-    \caption{Sequence diagram: huấn luyện lại mô hình định kỳ (FR-12)}
-    \label{fig:seq-retrain}
-\end{figure}
-
-\begin{enumerate}
-    \item EventBridge kích hoạt theo lịch (ví dụ mỗi tuần) một state machine của Step Functions.
-    \item Step Functions gọi hàm huấn luyện: đọc dữ liệu thô ``bình thường'' từ bucket raw (reading có \texttt{label=normal}) và metadata của mô hình hiện tại.
-    \item Hàm huấn luyện Isolation Forest mới, đánh giá F1 trên tập đánh giá chuẩn.
-    \item Nếu F1 mới không tồi hơn F1 của mô hình đang dùng: lưu \texttt{model-\{version+1\}.joblib} và metadata lên bucket model; ngược lại chỉ ghi log kết quả, giữ nguyên mô hình cũ.
-    \item Hàm ghi custom metric \texttt{f1\_score} lên CloudWatch; Step Functions kết thúc với trạng thái thành công/thất bại (thất bại liên tục kích hoạt alarm qua SNS).
-\end{enumerate}
-
 \subsection{Góc nhìn triển khai}
 
 \begin{figure}[H]
@@ -126,8 +109,6 @@ SNS & Pub/sub & Topic \texttt{anomaly-alerts} gửi email cảnh báo. \\
 \hline
 API Gateway & API managed & REST API, CORS, throttle; tích hợp Lambda proxy. \\
 \hline
-EventBridge + Step Functions & Orchestration & Lịch huấn luyện lại, workflow có kiểm soát lỗi (FR-12). \\
-\hline
 CloudWatch & Giám sát & Log group từng hàm, metric, alarm; budget alert qua SNS. \\
 \hline
 IAM & Bảo mật & Role theo least privilege cho từng Lambda, policy cho từng thiết bị IoT. \\
@@ -148,15 +129,15 @@ Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query x�
 \hline
 \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\
 \hline
-GET & \texttt{/devices} & Danh sách thiết bị kèm trạng thái (online/stale) và last reading. \\
+\texttt{GET} & \texttt{/devices} & Danh sách thiết bị kèm trạng thái (online/stale) và last reading. \\
 \hline
-GET & \texttt{/devices/\{id\}/readings/latest} & Reading mới nhất của một thiết bị. \\
+\texttt{GET} & \texttt{/devices/\{id\}/readings/latest} & Reading mới nhất của một thiết bị. \\
 \hline
-GET & \texttt{/devices/\{id\}/readings} & Lịch sử reading theo khoảng thời gian \texttt{from}, \texttt{to}, có phân trang \texttt{limit}/\texttt{next}. \\
+\texttt{GET} & \texttt{/devices/\{id\}/readings} & Lịch sử reading theo khoảng thời gian \texttt{from}, \texttt{to}, có phân trang \texttt{limit}/\texttt{next}. \\
 \hline
-GET & \texttt{/devices/\{id\}/anomalies} & Danh sách sự kiện bất thường theo khoảng thời gian. \\
+\texttt{GET} & \texttt{/devices/\{id\}/anomalies} & Danh sách sự kiện bất thường theo khoảng thời gian. \\
 \hline
-GET & \texttt{/health} & Kiểm tra sức khỏe API. \\
+\texttt{GET} & \texttt{/health} & Kiểm tra sức khỏe API. \\
 \hline
 \end{tabular}
 \caption{Tóm tắt REST API}

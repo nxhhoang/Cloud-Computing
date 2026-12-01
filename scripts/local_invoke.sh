@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Chay thu handler Lambda cuc bo voi event mau (khong can deploy).
-# Cach dung: ./scripts/local_invoke.sh ingest tests/event_sample.json
+# Invoke a Lambda handler locally with a sample event (no deployment needed).
+# Usage: ./scripts/local_invoke.sh ingest tests/event_sample.json
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FUNC="${1:?Cach dung: local_invoke.sh <ingest|query|retrain> [event.json]}"
+FUNC="${1:?Usage: local_invoke.sh <ingest|query> [event.json]}"
 EVENT="${2:-}"
 
 cd "lambdas/$FUNC"

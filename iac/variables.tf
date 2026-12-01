@@ -1,27 +1,40 @@
 variable "aws_region" {
-  description = "AWS region trien khai"
+  description = "AWS region to deploy into"
   type        = string
   default     = "ap-southeast-1"
 }
 
 variable "suffix" {
-  description = "Hau to gan vao ten bucket/endpoint de tranh trung lap toan cuc"
+  description = "Suffix appended to bucket/endpoint names to avoid global collisions. Leave empty to auto-generate."
   type        = string
+  default     = ""
 }
 
 variable "alert_email" {
-  description = "Email nguoi van hanh nhan canh bao SNS"
+  description = "Operator email receiving SNS alerts"
   type        = string
 }
 
 variable "budget_limit_usd" {
-  description = "Ngan sach toi da (USD) cho budget alert - NFR-04"
+  description = "Maximum monthly budget for budget alerts"
   type        = number
   default     = 5
 }
 
 variable "sim_interval_seconds" {
-  description = "Chu ky phat reading cua simulator (giay) - NFR-02"
+  description = "Reading publish interval of the simulator in seconds"
   type        = number
   default     = 5
+}
+
+variable "device_ids" {
+  description = "Virtual device list: each device gets its own IoT thing + certificate"
+  type        = list(string)
+  default     = ["dev-01", "dev-02", "dev-03"]
+}
+
+variable "api_stage" {
+  description = "API Gateway stage name (e.g. dev)"
+  type        = string
+  default     = "dev"
 }

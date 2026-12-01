@@ -29,7 +29,6 @@ rectangle "Hệ thống phát hiện bất thường IoT serverless" {
   package "Huấn luyện mô hình" {
     usecase "Huấn luyện mô hình offline" as UC11
     usecase "Đăng ký phiên bản mô hình (S3)" as UC12
-    usecase "Huấn luyện lại định kỳ" as UC13
     usecase "Dự báo ngắn hạn" as UC14
   }
   package "Vận hành hệ thống" {
@@ -57,5 +56,4 @@ DEV --> UC15
 DEV --> UC16
 DEV --> UC17
 UC11 ..> UC12 : <<include>>
-UC13 ..> UC11 : <<extend>>
 @enduml

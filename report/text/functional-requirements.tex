@@ -1,6 +1,6 @@
 \section{Yêu cầu chức năng}
 
-Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-13}, bao trùm toàn bộ pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard cùng các quy trình vận hành định kỳ của hệ thống.
+Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-12}, bao trùm toàn bộ pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard cùng các quy trình vận hành của hệ thống.
 
 \subsection{Tổng hợp yêu cầu chức năng}
 
@@ -40,9 +40,7 @@ Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-13}
 \hline
 \texttt{FR-11} & Toàn bộ hạ tầng triển khai và xóa được bằng IaC. \\
 \hline
-\texttt{FR-12} & Huấn luyện lại định kỳ bằng EventBridge và Step Functions, lưu phiên bản mô hình, chỉ thay mô hình khi chỉ số đánh giá không tồi đi. \\
-\hline
-\texttt{FR-13} & Dự báo ngắn hạn cho một metric và hiển thị trên dashboard. \\
+\texttt{FR-12} & Dự báo ngắn hạn cho một metric và hiển thị trên dashboard. \\
 \hline
 \caption{Tổng hợp yêu cầu chức năng}
 \end{longtable}
@@ -186,12 +184,11 @@ Tài nguyên không xóa được (S3 bucket còn object): script dọn dẹp ob
 \hline
 \textbf{Use case} & \textbf{Tóm tắt} \\
 \hline
-Huấn luyện lại định kỳ & EventBridge kích hoạt Step Functions theo lịch; workflow gọi hàm huấn luyện, đánh giá trên tập chuẩn và chỉ ghi nhận phiên bản mô hình mới lên S3 khi F1 không tồi hơn phiên bản hiện tại (FR-12). \\
-\hline
-Dự báo ngắn hạn & Dashboard hiển thị đường dự báo ngắn hạn (ví dụ 60 giây kế tiếp) cho một kênh cảm biến do người dùng chọn, tính từ các reading gần đây (FR-13). \\
+Dự báo ngắn hạn & Dashboard hiển thị đường dự báo ngắn hạn (ví dụ 60 giây kế tiếp) cho một kênh cảm biến do người dùng chọn, tính từ các readings gần đây (FR-12). \\
 \hline
 \caption{Các use case vận hành định kỳ}
 \label{tab:uc-periodic}
 \end{longtable}
+
 
 \endgroup

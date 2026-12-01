@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'lambdas/**'
+      - 'iac/**'
+      - 'dashboard/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'lambdas/**'
+      - 'iac/**'
+      - 'dashboard/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python syntax check
+        run: python -m compileall -q lambdas
+
+      - name: Python lint
+        run: |
+          pip install flake8
+          flake8 --select=E9,F --extend-exclude=.build lambdas
+
+      - name: JS syntax check (node --check)
+        run: |
+          for f in dashboard/*.js; do
+            echo "checking $f"
+            node --check "$f"
+          done
+
+      - name: Shell syntax check (bash -n)
+        run: |
+          for f in scripts/*.sh; do
+            echo "checking $f"
+            bash -n "$f"
+          done
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Create placeholder .build directories
+        run: |
+          for fn in ingest query; do
+            mkdir -p "lambdas/$fn/.build"
+            cp "lambdas/$fn/handler.py" "lambdas/$fn/.build/handler.py"
+          done
+
+      - name: Terraform init (providers only, no backend)
+        run: terraform -chdir=iac init -backend=false -input=false
+
+      - name: Terraform validate
+        run: terraform -chdir=iac validate
+
+      - name: Terraform fmt (non-blocking)
+        run: terraform -chdir=iac fmt -check -recursive
+        continue-on-error: true
+
+  test:
+    name: pytest ${{ matrix.fn }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fn: [ingest, query]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: lambdas/${{ matrix.fn }}/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "lambdas/${{ matrix.fn }}/requirements.txt" pytest
+
+      - name: Run tests
+        working-directory: lambdas/${{ matrix.fn }}
+        run: python -m pytest -v

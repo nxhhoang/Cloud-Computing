@@ -26,6 +26,10 @@ venv/
 dist/
 build/
 
+# ==== Goi Lambda (sinh boi scripts/package_lambdas.sh) ====
+lambdas/*/.build/
+lambdas/*/.build.zip
+
 # ==== Model artifact ====
 training/*.joblib
 training/models/

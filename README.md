@@ -8,9 +8,9 @@ bằng một lệnh.
 
 | Thư mục | Nội dung |
 |---|---|
-| `iac/` | Terraform: IoT Core, Lambda, DynamoDB, S3, SNS, API Gateway, EventBridge, budget |
+| `iac/` | Terraform: IoT Core, Lambda, DynamoDB, S3, SNS, API Gateway, budget |
 | `simulator/` | Python + paho-mqtt: phát lại SKAB như các thiết bị ảo (FR-01) |
-| `lambdas/` | 3 hàm Lambda (Python): `ingest` (xử lý + chấm điểm), `query` (REST API), `retrain` (huấn luyện lại định kỳ) |
+| `lambdas/` | 2 hàm Lambda (Python): `ingest` (xử lý + chấm điểm), `query` (REST API) |
 | `training/` | Script huấn luyện offline + đánh giá F1 so với baseline ngưỡng (FR-10) |
 | `dashboard/` | Web tĩnh (HTML/JS + Chart.js), host trên S3 (FR-09) |
 | `scripts/` | Tải dataset, deploy dashboard, chạy thử handler cục bộ |

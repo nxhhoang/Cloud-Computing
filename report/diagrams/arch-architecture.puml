@@ -24,11 +24,8 @@ package "AWS Cloud" as AWS {
   component "IoT Rules\n(SQL)" as Rule
   component "Lambda ingest\n(validate + score)" as LamIn
   component "Lambda query\n(REST)" as LamQ
-  component "Lambda retrain" as LamRt
   component "API Gateway" as Api
   component "SNS topic\nanomaly-alerts" as Sns
-  component "EventBridge\n(schedule)" as EB
-  component "Step Functions\n(retrain workflow)" as SFN
   database "DynamoDB\nreadings / anomalies / devices" as DDB
   database "S3 raw\n(data lake + quarantine)" as S3Raw
   database "S3 model\n(model.joblib + metadata)" as S3Model
@@ -51,11 +48,6 @@ OP --> S3Web : HTTPS (trình duyệt)
 S3Web --> Api : GET /devices/... (JS)
 Api --> LamQ : Lambda proxy
 LamQ --> DDB : Query / GetItem
-
-EB --> SFN : định kỳ
-SFN --> LamRt : start training
-LamRt --> S3Raw : GET dữ liệu bình thường
-LamRt --> S3Model : PUT model mới\n(nếu F1 không tồi hơn)
 
 Tf ..> AWS : tạo / xóa hạ tầng
 Train --> S3Model : model ban đầu
