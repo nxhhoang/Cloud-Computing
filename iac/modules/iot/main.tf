@@ -1,4 +1,4 @@
-﻿# Module: IoT Core
+# Module: IoT Core
 # One thing + X.509 certificate per virtual device; each policy only allows
 # publishing to the device's own topic; the IoT Rule forwards messages
 # to the ingest Lambda. Certificates are written out to simulator/certs/<device>/
@@ -16,7 +16,7 @@ data "http" "amazon_root_ca1" {
 # ---------------------------------------------------------------- IoT Rule
 
 resource "aws_iot_topic_rule" "readings_to_ingest" {
-  name        = "readings-to-ingest"
+  name        = "readings_to_ingest"
   description = "Forward readings from topic device/+/reading to the ingest Lambda"
   enabled     = true
   sql         = "SELECT * FROM 'device/+/reading'"

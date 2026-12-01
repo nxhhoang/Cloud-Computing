@@ -1,4 +1,4 @@
-﻿# Module: Lambda
+# Module: Lambda
 # 2 functions: ingest / query, each with its own least-privilege IAM role.
 # Source code is zipped from lambdas/<fn>/.build (created by ./scripts/package_lambdas.sh).
 
@@ -152,11 +152,11 @@ resource "aws_lambda_function" "ingest" {
   environment {
     variables = {
       TABLE_READINGS  = var.table_readings
-      TABLE_ANOMALIES  = var.table_anomalies
-      TABLE_DEVICES    = var.table_devices
-      RAW_BUCKET       = var.raw_bucket
-      MODEL_BUCKET     = var.model_bucket
-      ALERT_TOPIC_ARN  = var.alert_topic_arn
+      TABLE_ANOMALIES = var.table_anomalies
+      TABLE_DEVICES   = var.table_devices
+      RAW_BUCKET      = var.raw_bucket
+      MODEL_BUCKET    = var.model_bucket
+      ALERT_TOPIC_ARN = var.alert_topic_arn
     }
   }
 
@@ -192,9 +192,9 @@ resource "aws_lambda_function" "query" {
 
   environment {
     variables = {
-      TABLE_READINGS     = var.table_readings
-      TABLE_ANOMALIES    = var.table_anomalies
-      TABLE_DEVICES      = var.table_devices
+      TABLE_READINGS      = var.table_readings
+      TABLE_ANOMALIES     = var.table_anomalies
+      TABLE_DEVICES       = var.table_devices
       STALE_AFTER_SECONDS = tostring(var.stale_after_seconds)
     }
   }

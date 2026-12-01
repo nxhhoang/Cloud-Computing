@@ -1,4 +1,4 @@
-﻿# Module: Storage
+# Module: Storage
 # DynamoDB: readings / anomalies / devices (on-demand, PK device_id)
 # S3: raw (data lake + quarantine), model (versioning), dashboard (static hosting)
 
@@ -70,6 +70,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "raw" {
   rule {
     id     = "transition-old-raw"
     status = "Enabled"
+
+    # Empty filter: the rule applies to every object in the bucket
+    filter {}
 
     transition {
       days          = 30

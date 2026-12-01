@@ -1,4 +1,4 @@
-﻿# Module: API Gateway
+# Module: API Gateway
 # REST API with GET routes, CORS (OPTIONS mock + headers from the query Lambda),
 # throttling at 10 rps / burst 100, stage dev.
 
@@ -48,11 +48,11 @@ resource "aws_api_gateway_resource" "health" {
 # Resources with a GET method
 locals {
   get_resources = {
-    devices  = aws_api_gateway_resource.devices.id
-    readings = aws_api_gateway_resource.readings.id
-    latest   = aws_api_gateway_resource.readings_latest.id
+    devices   = aws_api_gateway_resource.devices.id
+    readings  = aws_api_gateway_resource.readings.id
+    latest    = aws_api_gateway_resource.readings_latest.id
     anomalies = aws_api_gateway_resource.anomalies.id
-    health   = aws_api_gateway_resource.health.id
+    health    = aws_api_gateway_resource.health.id
   }
 }
 
@@ -121,7 +121,7 @@ resource "aws_api_gateway_method_response" "options" {
   response_parameters = {
     "method.response.header.Access-Control-Allow-Headers" = true
     "method.response.header.Access-Control-Allow-Methods" = true
-    "method.response.header.Access-Control-Allow-Origin"   = true
+    "method.response.header.Access-Control-Allow-Origin"  = true
   }
 }
 

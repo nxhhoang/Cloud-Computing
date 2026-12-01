@@ -30,12 +30,12 @@ module "lambda" {
 
   table_readings_arn  = module.storage.table_readings_arn
   table_anomalies_arn = module.storage.table_anomalies_arn
-  table_devices_arn    = module.storage.table_devices_arn
+  table_devices_arn   = module.storage.table_devices_arn
 
   raw_bucket   = module.storage.raw_bucket
   model_bucket = module.storage.model_bucket
 
-  alert_topic_arn    = module.notify.topic_arn
+  alert_topic_arn     = module.notify.topic_arn
   stale_after_seconds = var.sim_interval_seconds * 2
 }
 

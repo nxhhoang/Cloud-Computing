@@ -1,11 +1,10 @@
-﻿# Module: AWS Budgets
+# Module: AWS Budgets
 # Monthly budget, alerts via SNS when spend crosses 50/80/100% of the limit.
 # Uses a separate topic (budget-alerts) so cost alerts stay decoupled from
 # data anomaly alerts.
 
 resource "aws_sns_topic" "budget_alerts" {
-  name          = "budget-alerts"
-  force_destroy = true
+  name = "budget-alerts"
 }
 
 # Budgets need a topic policy allowing the budgets.amazonaws.com service to publish
@@ -18,8 +17,8 @@ resource "aws_sns_topic_policy" "budget" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "AllowBudgetsToPublish"
-        Effect    = "Allow"
+        Sid    = "AllowBudgetsToPublish"
+        Effect = "Allow"
         Principal = {
           Service = "budgets.amazonaws.com"
         }
@@ -42,34 +41,34 @@ resource "aws_sns_topic_subscription" "operator" {
 }
 
 resource "aws_budgets_budget" "monthly" {
-  name        = "skab-monthly-budget"
-  budget_type = "COST"
+  name         = "skab-monthly-budget"
+  budget_type  = "COST"
   limit_amount = var.limit_usd
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
   # Alert when actual spend crosses 50/80/100% of the budget
   notification {
-    comparison_operator      = "GREATER_THAN"
-    threshold                = 50
-    threshold_type           = "PERCENTAGE"
-    notification_type        = "ACTUAL"
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = 50
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.budget_alerts.arn]
   }
 
   notification {
-    comparison_operator      = "GREATER_THAN"
-    threshold                = 80
-    threshold_type           = "PERCENTAGE"
-    notification_type        = "ACTUAL"
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = 80
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.budget_alerts.arn]
   }
 
   notification {
-    comparison_operator      = "GREATER_THAN"
-    threshold                = 100
-    threshold_type           = "PERCENTAGE"
-    notification_type        = "ACTUAL"
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = 100
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.budget_alerts.arn]
   }
 }
