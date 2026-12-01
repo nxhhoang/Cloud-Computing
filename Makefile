@@ -7,15 +7,15 @@ env:
 package:
 	./scripts/package_lambdas.sh
 
-# Create the whole infrastructure on AWS (FR-11) - packaging runs first
+# Create the whole infrastructure on AWS; Lambda packaging runs first
 infra: env package
 	cd iac && terraform init && terraform apply
 
-# Clean up the infrastructure after the demo (NFR-04)
+# Clean up the infrastructure after the demo
 destroy: env
 	cd iac && terraform destroy
 
-# Offline training + F1 report (FR-10)
+# Offline training + F1 report
 train:
 	cd training && python train.py
 
@@ -23,15 +23,15 @@ train:
 upload-model:
 	cd training && python upload.py
 
-# Sync the static dashboard to S3 (FR-09)
+# Sync the static dashboard to S3
 deploy:
 	./scripts/deploy_dashboard.sh
 
-# Run the virtual devices replaying SKAB (FR-01)
+# Run the virtual devices replaying the dataset
 simulate:
 	cd simulator && python simulator.py --config devices.yaml
 
-# Tail the ingest function logs via CloudWatch (NFR-05)
+# Tail the ingest function logs via CloudWatch
 logs:
 	aws logs tail /aws/lambda/ingest --follow
 

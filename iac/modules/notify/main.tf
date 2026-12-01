@@ -1,4 +1,4 @@
-﻿# Module: SNS - FR-07
+﻿# Module: SNS
 # Topic anomaly-alerts: the ingest function publishes {device, ts, score} on anomalies.
 # Publish permission is granted via the IAM identity policy of the Lambda role
 # (see the lambda module), so no separate topic policy is needed.
@@ -20,7 +20,7 @@ resource "aws_sns_topic_subscription" "operator" {
 # ---------------------------------------------------------------- Variables / Outputs
 
 variable "alert_email" {
-  description = "Alert recipient email (FR-07)"
+  description = "Alert recipient email"
   type        = string
 }
 

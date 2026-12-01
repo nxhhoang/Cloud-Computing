@@ -24,6 +24,6 @@ output "model_bucket" {
 }
 
 output "ingest_dlq_url" {
-  description = "SQS DLQ of the ingest function (NFR-07): inspect when readings keep failing"
+  description = "SQS DLQ of the ingest function: inspect when readings keep failing"
   value       = module.lambda.ingest_dlq_url
 }

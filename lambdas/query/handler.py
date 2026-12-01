@@ -1,13 +1,17 @@
-"""Lambda query: REST API serving data to the dashboard (FR-08, spec in docs/API.md).
+"""Query Lambda: REST API serving stored data to the dashboard.
 
-Event: an API Gateway proxy event. Response format and error codes follow docs/API.md.
+The event is an API Gateway proxy event. Endpoints:
 
-Endpoints:
-    GET /health
-    GET /devices                       -> device list + online/stale status
-    GET /devices/{id}/readings/latest  -> latest reading
-    GET /devices/{id}/readings         -> history by from/to, limit, next_token
-    GET /devices/{id}/anomalies        -> anomaly events by from/to
+- ``GET /health``
+- ``GET /devices`` - device list with online/stale status
+- ``GET /devices/{id}/readings/latest`` - latest reading of a device
+- ``GET /devices/{id}/readings`` - history by ``from``/``to`` with pagination
+- ``GET /devices/{id}/anomalies`` - anomaly events by ``from``/``to``
+
+Responses are JSON with ISO-8601 UTC timestamps and a ``next_token`` pagination
+cursor (max 200 items per page). Errors return 400 (invalid parameters), 404
+(unknown device), 500 (backend failure) with a JSON body containing ``error``
+and ``request_id``.
 """
 
 import base64
@@ -27,7 +31,7 @@ logger.setLevel(logging.INFO)
 TABLE_READINGS = os.environ.get("TABLE_READINGS", "readings")
 TABLE_ANOMALIES = os.environ.get("TABLE_ANOMALIES", "anomalies")
 TABLE_DEVICES = os.environ.get("TABLE_DEVICES", "devices")
-# docs/API.md: stale when last_seen is older than 2 publish intervals (default 10s)
+# Stale when last_seen is older than 2 publish intervals (default 10s)
 STALE_AFTER_SECONDS = int(os.environ.get("STALE_AFTER_SECONDS", "10"))
 
 MAX_RANGE_HOURS = 24
@@ -36,30 +40,46 @@ DEFAULT_LIMIT = 200
 
 DEVICE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 
-# CORS: the dashboard on S3 has a different origin than the API (docs/API.md)
+# The dashboard is hosted on S3, i.e. a different origin than the API
 HEADERS = {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
 }
 
-# Lambda runtime always sets AWS_REGION; the fallback is only for local testing
+# The Lambda runtime always sets AWS_REGION; the fallback is only for local testing
 REGION = os.environ.get("AWS_REGION", "ap-southeast-1")
 
 dynamodb = boto3.resource("dynamodb", region_name=REGION)
 
 
 class ApiError(Exception):
-    """Error mapped to its HTTP status code, per the table in docs/API.md."""
+    """API error carrying the HTTP status code to return."""
 
     def __init__(self, status_code: int, message: str):
-        super().__init__(message)
         self.status_code = status_code
         self.message = message
+        super().__init__(message)
 
 
-# ---------------------------------------------------------------- helpers
+def _parse_iso(value):
+    """Parse an ISO-8601 timestamp into a UTC datetime.
 
-def _parse_iso(value: str) -> datetime:
+    Parameters
+    ----------
+    value : str
+        Timestamp string, with or without the ``Z`` suffix.
+
+    Returns
+    -------
+    datetime.datetime
+        Timezone-aware datetime in UTC.
+
+    Raises
+    ------
+    ApiError
+        If ``value`` is not a string or does not parse.
+
+    """
     if not isinstance(value, str):
         raise ApiError(400, "invalid timestamp")
     try:
@@ -71,22 +91,65 @@ def _parse_iso(value: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-def _canonical(dt: datetime) -> str:
-    """Canonical format so DynamoDB sort key strings compare consistently."""
+def _canonical(dt):
+    """Format a datetime so DynamoDB sort key strings compare consistently.
+
+    Parameters
+    ----------
+    dt : datetime.datetime
+
+    Returns
+    -------
+    str
+        Timestamp in ``%Y-%m-%dT%H:%M:%SZ`` format.
+
+    """
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _json_default(o):
+    """Serialize Decimals as floats; anything else as a string."""
     if isinstance(o, Decimal):
         return float(o)
     return str(o)
 
 
-def _encode_token(last_evaluated_key: dict) -> str:
+def _encode_token(last_evaluated_key):
+    """Encode a DynamoDB LastEvaluatedKey as an opaque pagination cursor.
+
+    Parameters
+    ----------
+    last_evaluated_key : dict
+        Key of the last item of the current page.
+
+    Returns
+    -------
+    str
+        URL-safe base64 of the JSON-encoded key.
+
+    """
     return base64.urlsafe_b64encode(json.dumps(last_evaluated_key).encode()).decode()
 
 
-def _decode_token(token: str) -> dict:
+def _decode_token(token):
+    """Decode a pagination cursor back into a DynamoDB exclusive start key.
+
+    Parameters
+    ----------
+    token : str
+        Cursor produced by ``_encode_token``.
+
+    Returns
+    -------
+    dict
+        Key with ``device_id`` and ``ts``.
+
+    Raises
+    ------
+    ApiError
+        If the token is not a valid cursor.
+
+    """
     try:
         key = json.loads(base64.urlsafe_b64decode(token.encode()))
         assert "device_id" in key and "ts" in key
@@ -95,8 +158,27 @@ def _decode_token(token: str) -> dict:
         raise ApiError(400, "invalid next_token")
 
 
-def _query_params(event: dict) -> dict:
-    """Parse + validate the shared query parameters (from, to, limit, next_token)."""
+def _query_params(event):
+    """Parse and validate the shared query parameters.
+
+    Parameters
+    ----------
+    event : dict
+        API Gateway proxy event.
+
+    Returns
+    -------
+    dict
+        ``from``/``to`` in canonical string form, ``limit`` and
+        ``exclusive_start_key``.
+
+    Raises
+    ------
+    ApiError
+        On invalid timestamps, an inverted range, a range over 24 hours,
+        an out-of-range limit, or an invalid next_token.
+
+    """
     params = event.get("queryStringParameters") or {}
 
     to_dt = _parse_iso(params["to"]) if params.get("to") else datetime.now(timezone.utc)
@@ -129,7 +211,25 @@ def _query_params(event: dict) -> dict:
     }
 
 
-def _device_id(event: dict) -> str:
+def _device_id(event):
+    """Extract and validate the device id path parameter.
+
+    Parameters
+    ----------
+    event : dict
+        API Gateway proxy event.
+
+    Returns
+    -------
+    str
+        The device id.
+
+    Raises
+    ------
+    ApiError
+        If the id is missing or contains unexpected characters.
+
+    """
     params = event.get("pathParameters") or {}
     device_id = params.get("id") or ""
     if not DEVICE_ID_PATTERN.match(device_id):
@@ -137,7 +237,8 @@ def _device_id(event: dict) -> str:
     return device_id
 
 
-def _response(payload: dict) -> dict:
+def _response(payload):
+    """Wrap a payload in a 200 proxy response with CORS headers."""
     return {
         "statusCode": 200,
         "headers": HEADERS,
@@ -145,7 +246,8 @@ def _response(payload: dict) -> dict:
     }
 
 
-def _error_response(status_code: int, message: str, request_id=None) -> dict:
+def _error_response(status_code, message, request_id=None):
+    """Build a JSON error response with the request id for log correlation."""
     return {
         "statusCode": status_code,
         "headers": HEADERS,
@@ -153,18 +255,28 @@ def _error_response(status_code: int, message: str, request_id=None) -> dict:
     }
 
 
-# ---------------------------------------------------------------- endpoints
-
 def get_health():
+    """Return the health check payload."""
     return _response({"status": "ok"})
 
 
 def get_devices():
+    """List all devices with status and latest reading.
+
+    A device is stale when its ``last_seen`` is older than
+    ``STALE_AFTER_SECONDS``; online devices include their latest reading.
+
+    Returns
+    -------
+    dict
+        Proxy response with ``{"items": [...]}``.
+
+    """
     table = dynamodb.Table(TABLE_DEVICES)
 
     items = []
     last_key = None
-    # paginated Scan (few devices, no GSI needed)
+    # Paginated Scan: few devices, no GSI needed
     for _ in range(10):
         kwargs = {"Limit": 100}
         if last_key:
@@ -181,14 +293,12 @@ def get_devices():
     for item in items:
         device_id = item["device_id"]
         last_seen = item.get("last_seen")
-        # docs/API.md: stale when last_seen is older than 2 publish intervals
         try:
             seen_dt = _parse_iso(last_seen)
             status = "stale" if (now - seen_dt).total_seconds() > STALE_AFTER_SECONDS else "online"
         except (TypeError, ValueError):
             status = "stale"
 
-        # latest reading so the dashboard can update quickly (FR-09)
         last_reading = None
         if status == "online":
             latest = readings.query(
@@ -213,7 +323,24 @@ def get_devices():
     return _response({"items": out})
 
 
-def get_latest(device_id: str):
+def get_latest(device_id):
+    """Return the newest reading of a device.
+
+    Parameters
+    ----------
+    device_id : str
+
+    Returns
+    -------
+    dict
+        Proxy response with the reading, or 404 if the device has none.
+
+    Raises
+    ------
+    ApiError
+        If the device has not sent any reading yet.
+
+    """
     table = dynamodb.Table(TABLE_READINGS)
     items = table.query(
         KeyConditionExpression=Key("device_id").eq(device_id),
@@ -232,7 +359,24 @@ def get_latest(device_id: str):
     })
 
 
-def _query_time_range(table_name: str, device_id: str, qp: dict, extra_item_fields=()):
+def _query_time_range(table_name, device_id, qp):
+    """Query a table by partition key and sort key range with pagination.
+
+    Parameters
+    ----------
+    table_name : str
+        Name of the DynamoDB table (``readings`` or ``anomalies``).
+    device_id : str
+        Partition key value.
+    qp : dict
+        Parsed query parameters from ``_query_params``.
+
+    Returns
+    -------
+    dict
+        Proxy response with ``items`` and ``next_token``.
+
+    """
     table = dynamodb.Table(table_name)
     kwargs = {
         "KeyConditionExpression": (
@@ -256,17 +400,33 @@ def _query_time_range(table_name: str, device_id: str, qp: dict, extra_item_fiel
     })
 
 
-def get_readings(device_id: str, qp: dict):
+def get_readings(device_id, qp):
+    """Return reading history for the given time range."""
     return _query_time_range(TABLE_READINGS, device_id, qp)
 
 
-def get_anomalies(device_id: str, qp: dict):
+def get_anomalies(device_id, qp):
+    """Return anomaly events for the given time range."""
     return _query_time_range(TABLE_ANOMALIES, device_id, qp)
 
 
-# ---------------------------------------------------------------- router
-
 def handler(event, context):
+    """Route an API Gateway proxy event to the matching endpoint.
+
+    Parameters
+    ----------
+    event : dict
+        Proxy event with ``path``, ``pathParameters`` and
+        ``queryStringParameters``.
+    context : object
+        Lambda context; used only for the request id.
+
+    Returns
+    -------
+    dict
+        Proxy response with statusCode, headers and a JSON body.
+
+    """
     request_id = getattr(context, "aws_request_id", None)
     try:
         path = (event.get("path") or "/").rstrip("/")
@@ -293,6 +453,5 @@ def handler(event, context):
         logger.warning("API error %s: %s", e.status_code, e.message)
         return _error_response(e.status_code, e.message, request_id)
     except Exception:
-        # 500: Lambda/DynamoDB errors; return request_id so logs can be traced (docs/API.md)
         logger.exception("Unhandled error")
         return _error_response(500, "internal error", request_id)

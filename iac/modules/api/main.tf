@@ -1,10 +1,10 @@
-﻿# Module: API Gateway - FR-08 (spec in docs/API.md)
+﻿# Module: API Gateway
 # REST API with GET routes, CORS (OPTIONS mock + headers from the query Lambda),
 # throttling at 10 rps / burst 100, stage dev.
 
 resource "aws_api_gateway_rest_api" "this" {
   name        = "skab-api"
-  description = "REST API for the dashboard - docs/API.md"
+  description = "REST API for the dashboard"
 }
 
 # ---------------------------------------------------------------- Resources
@@ -45,7 +45,7 @@ resource "aws_api_gateway_resource" "health" {
   path_part   = "health"
 }
 
-# Resources with a GET method, per docs/API.md
+# Resources with a GET method
 locals {
   get_resources = {
     devices  = aws_api_gateway_resource.devices.id
@@ -64,7 +64,7 @@ resource "aws_api_gateway_method" "get" {
   rest_api_id   = aws_api_gateway_rest_api.this.id
   resource_id   = each.value
   http_method   = "GET"
-  authorization = "NONE" # public-read, see the future-work section of docs/API.md
+  authorization = "NONE" # public-read API
 }
 
 resource "aws_api_gateway_integration" "get" {
@@ -172,7 +172,7 @@ resource "aws_api_gateway_method_settings" "all" {
   method_path = "*/*"
 
   settings {
-    # docs/API.md: 10 requests/second, burst 100
+    # Throttle: 10 requests/second, burst 100
     throttling_rate_limit  = 10
     throttling_burst_limit = 100
     metrics_enabled        = true
@@ -182,7 +182,7 @@ resource "aws_api_gateway_method_settings" "all" {
 # ---------------------------------------------------------------- Variables / Outputs
 
 variable "stage" {
-  description = "Stage name (docs/API.md: /dev)"
+  description = "API Gateway stage name"
   type        = string
   default     = "dev"
 }

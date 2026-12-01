@@ -1,4 +1,4 @@
-﻿# Module: Storage - FR-04, FR-06, FR-09
+﻿# Module: Storage
 # DynamoDB: readings / anomalies / devices (on-demand, PK device_id)
 # S3: raw (data lake + quarantine), model (versioning), dashboard (static hosting)
 
@@ -19,13 +19,13 @@ resource "aws_dynamodb_table" "readings" {
     type = "S"
   }
 
-  # FR-04: only keep "recent data" - TTL of 7 days
+  # Only recent data is kept: items expire after 7 days
   ttl {
     attribute_name = "ttl"
     enabled        = true
   }
 
-  # demo: wipe everything on terraform destroy (NFR-04)
+  # Allow terraform destroy to delete the table even with items inside
   deletion_protection_enabled = false
 }
 
@@ -66,8 +66,7 @@ resource "aws_s3_bucket" "raw" {
 resource "aws_s3_bucket_lifecycle_configuration" "raw" {
   bucket = aws_s3_bucket.raw.id
 
-  # report/text/system-architecture.tex: raw data is kept long-term,
-  # storage class transitions handled by lifecycle policy
+  # Transition old raw objects to a cheaper storage class
   rule {
     id     = "transition-old-raw"
     status = "Enabled"
@@ -84,7 +83,7 @@ resource "aws_s3_bucket" "model" {
   force_destroy = true
 }
 
-# report: model bucket has versioning enabled for rollback (FR-12)
+# Versioning enables model rollback
 resource "aws_s3_bucket_versioning" "model" {
   bucket = aws_s3_bucket.model.id
 

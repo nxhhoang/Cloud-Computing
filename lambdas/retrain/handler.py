@@ -1,21 +1,23 @@
-"""Lambda retrain: periodic retraining (FR-12).
+"""Retrain Lambda: periodically retrain the Isolation Forest model.
 
-Invoked by Step Functions on an EventBridge schedule (iac/modules/schedule).
-Detailed flow: report/image/arch/seq-retrain.pdf
+Invoked by the Step Functions state machine on an EventBridge schedule
+(iac/modules/schedule).
 
-Design decision (docs/DECISIONS.md #8): inside the serverless system there is no
-labeled evaluation set (labels only exist in the SKAB dataset on the local
-machine), so the retrain loop uses the readings already processed in DynamoDB:
-readings labeled by the current model (pseudo-labels) form the shared evaluation
-set for both the old and the new model - ensuring a like-for-like comparison for
-"only replace the model if F1 does not get worse".
+Because the serverless pipeline has no labeled evaluation set (labels exist
+only in the local SKAB dataset and are never uploaded), the retrain loop uses
+readings already processed in DynamoDB: readings labeled by the current model
+(pseudo-labels) form the shared evaluation set for both the old and the new
+model, which makes the "only replace the model if F1 does not get worse"
+comparison like-for-like.
 
-Flow (seq-retrain.pdf):
-    1. Scan the readings table (up to MAX_ROWS)
-    2. Train a new Isolation Forest on the label=normal portion
-    3. Evaluate F1 for both old and new models on the same pseudo-labeled set
-    4. If F1_new >= F1_old -> PUT model-{version+1}.joblib + latest.json; otherwise keep the old one
-    5. Publish the custom f1_score metric to CloudWatch
+Flow of one invocation:
+
+1. Scan the readings table (up to MAX_ROWS).
+2. Train a new Isolation Forest on the label=normal portion.
+3. Evaluate F1 for both old and new models on the same pseudo-labeled set.
+4. If F1_new >= F1_old, write ``model-{version+1}.joblib`` and update
+   ``latest.json``; otherwise keep the old model.
+5. Publish the custom ``f1_score`` metric to CloudWatch.
 """
 
 import io
@@ -45,7 +47,7 @@ CHANNELS = [
     "RateRMS",
 ]
 
-# Lambda runtime always sets AWS_REGION; the fallback is only for local testing
+# The Lambda runtime always sets AWS_REGION; the fallback is only for local testing
 REGION = os.environ.get("AWS_REGION", "ap-southeast-1")
 
 dynamodb = boto3.resource("dynamodb", region_name=REGION)
@@ -53,17 +55,41 @@ s3 = boto3.client("s3", region_name=REGION)
 cloudwatch = boto3.client("cloudwatch", region_name=REGION)
 
 
-def should_replace(f1_new: float, f1_old: float) -> bool:
-    """FR-12: only replace the model if F1 does not get worse (>= allows ties)."""
+def should_replace(f1_new, f1_old):
+    """Decide whether the new model should replace the current one.
+
+    Parameters
+    ----------
+    f1_new : float
+        F1 of the newly trained model.
+    f1_old : float
+        F1 of the current model.
+
+    Returns
+    -------
+    bool
+        True when ``f1_new >= f1_old`` (ties are allowed).
+
+    """
     return f1_new >= f1_old
 
 
 def _to_float(value):
+    """Convert a DynamoDB number to float, or None if not numeric."""
     return float(value) if isinstance(value, (int, float, Decimal)) else None
 
 
-def scan_readings() -> list:
-    """Paginated scan of the readings table; each item is a dict {metrics, label}."""
+def scan_readings():
+    """Scan the readings table and convert items to feature vectors.
+
+    Returns
+    -------
+    list of dict
+        Each item has a ``vector`` (list of 8 floats, in CHANNELS order)
+        and a binary ``label`` (1 = anomaly, 0 = normal). Items with
+        missing or non-numeric channels are skipped.
+
+    """
     table = dynamodb.Table(TABLE_READINGS)
     rows = []
     last_key = None
@@ -86,21 +112,33 @@ def scan_readings() -> list:
     return rows
 
 
-def train_new_model(rows: list) -> dict:
-    """Train an Isolation Forest on the normal portion; returns a bundle following
-    the shared model contract with the ingest Lambda (see lambdas/ingest/handler.py)."""
+def train_new_model(rows):
+    """Train a new Isolation Forest on the normal portion of the data.
+
+    Parameters
+    ----------
+    rows : list of dict
+        Output of :func:`scan_readings`.
+
+    Returns
+    -------
+    dict
+        A model bundle following the ingest Lambda's contract (see the
+        module docstring of lambdas/ingest/handler.py).
+
+    """
     from sklearn.ensemble import IsolationForest
     from sklearn.preprocessing import StandardScaler
 
     x = np.array([r["vector"] for r in rows])
     y = np.array([r["label"] for r in rows])
 
-    # learn only on "normal" data (one-class semi-supervised)
+    # One-class setting: learn only on normal data
     x_train = x[y == 0]
     scaler = StandardScaler().fit(x_train)
     model = IsolationForest(n_estimators=100, random_state=42).fit(scaler.transform(x_train))
 
-    # score threshold = the (1 - anomaly ratio) quantile of the training data itself
+    # Threshold at the (1 - anomaly ratio) quantile of the training scores
     train_scores = -model.score_samples(scaler.transform(x_train))
     contamination = max(float((y == 1).mean()), 0.01)
     if_threshold = float(np.quantile(train_scores, 1 - contamination))
@@ -117,8 +155,22 @@ def train_new_model(rows: list) -> dict:
     }
 
 
-def evaluate_f1(bundle: dict, rows: list) -> float:
-    """F1 on the pseudo-labeled set (labels assigned by the current model)."""
+def evaluate_f1(bundle, rows):
+    """Evaluate the F1 of a model bundle against pseudo-labels.
+
+    Parameters
+    ----------
+    bundle : dict
+        Model bundle (fitted model, scaler, threshold).
+    rows : list of dict
+        Output of :func:`scan_readings`.
+
+    Returns
+    -------
+    float
+        F1 score; 0.0 when the set has no positives.
+
+    """
     from sklearn.metrics import f1_score
 
     x = np.array([r["vector"] for r in rows])
@@ -132,7 +184,23 @@ def evaluate_f1(bundle: dict, rows: list) -> float:
 
 
 def handler(event, context):
-    """Run one retrain cycle; the result is captured by Step Functions."""
+    """Run one retrain cycle; the result is captured by Step Functions.
+
+    Parameters
+    ----------
+    event : dict
+        Step Functions payload (unused).
+    context : object
+        Lambda context (unused).
+
+    Returns
+    -------
+    dict
+        Summary with ``replaced``, ``version``, ``f1_new``, ``f1_old`` and
+        ``rows``; or ``{"replaced": False, "reason": "not enough data"}``
+        when there is insufficient data.
+
+    """
     rows = scan_readings()
     if len(rows) < 100:
         result = {"replaced": False, "reason": "not enough data", "rows": len(rows)}
@@ -142,7 +210,7 @@ def handler(event, context):
     logger.info("Retraining with %d readings (%d anomalies)", len(rows),
                 sum(r["label"] for r in rows))
 
-    # 1. Read the current model metadata (version, previous F1)
+    # Load the current model; version 0 means "no model on S3 yet"
     version = 0
     f1_old = 0.0
     try:
@@ -154,14 +222,13 @@ def handler(event, context):
         old_bundle = joblib.load(io.BytesIO(old_obj["Body"].read()))
         f1_old = evaluate_f1(old_bundle, rows)
     except s3.exceptions.NoSuchKey:
-        logger.info("No model on S3 yet - first retrain cycle will create version 1")
+        logger.info("No model on S3 yet - the first cycle will create version 1")
 
-    # 2. Train + evaluate on the SAME pseudo-labeled set
+    # Train and evaluate both models on the same pseudo-labeled set
     new_bundle = train_new_model(rows)
     f1_new = evaluate_f1(new_bundle, rows)
     replaced = should_replace(f1_new, f1_old)
 
-    # 3. Only replace when F1 does not get worse (FR-12)
     if replaced:
         import joblib
 
@@ -175,7 +242,7 @@ def handler(event, context):
             Body=buf.getvalue(),
             ContentType="application/octet-stream",
         )
-        # latest pointer for the ingest Lambda to read on its next cold start
+        # Latest pointer, read by the ingest Lambda on its next cold start
         s3.put_object(
             Bucket=MODEL_BUCKET,
             Key="latest.json",
@@ -191,7 +258,6 @@ def handler(event, context):
     else:
         logger.info("Keeping old model: new F1 %.4f < %.4f", f1_new, f1_old)
 
-    # 4. Publish the custom f1_score metric to CloudWatch (NFR-05)
     try:
         cloudwatch.put_metric_data(
             Namespace="SKAB/Retrain",

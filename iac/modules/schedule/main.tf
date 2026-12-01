@@ -1,4 +1,4 @@
-﻿# Module: EventBridge + Step Functions - FR-12
+﻿# Module: EventBridge + Step Functions
 # A periodic schedule kicks off the state machine; the workflow calls the retrain
 # function with retry + catch. The "only replace the model if F1 does not get worse"
 # logic lives in the retrain function itself (lambdas/retrain).
@@ -10,7 +10,7 @@ resource "aws_sfn_state_machine" "retrain" {
   role_arn = aws_iam_role.sfn.arn
 
   definition = jsonencode({
-    Comment = "Periodic retrain loop (FR-12): call the retrain function; only replace the model if F1 does not get worse."
+    Comment = "Periodic retrain loop: call the retrain function; only replace the model if F1 does not get worse."
     StartAt = "InvokeRetrain"
     States = {
       InvokeRetrain = {
@@ -95,7 +95,7 @@ resource "aws_iam_role_policy" "sfn_invoke_retrain" {
 
 resource "aws_cloudwatch_event_rule" "retrain_schedule" {
   name                = "skab-retrain-schedule"
-  description         = "Model retrain schedule (FR-12)"
+  description         = "Model retrain schedule"
   schedule_expression = var.schedule_expression
 }
 

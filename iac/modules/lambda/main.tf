@@ -1,8 +1,8 @@
-﻿# Module: Lambda - FR-03..FR-08, FR-12; NFR-03, NFR-07
+﻿# Module: Lambda
 # 3 functions: ingest / query / retrain, each with its own least-privilege IAM role.
 # Source code is zipped from lambdas/<fn>/.build (created by ./scripts/package_lambdas.sh).
 
-# ---------------------------------------------------------------- DLQ (NFR-07)
+# ---------------------------------------------------------------- DLQ
 
 resource "aws_sqs_queue" "ingest_dlq" {
   name                      = "ingest-dlq"
@@ -26,7 +26,7 @@ resource "aws_iam_role" "ingest" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
-# CloudWatch logs (NFR-05)
+# CloudWatch logs
 resource "aws_iam_role_policy_attachment" "ingest_logs" {
   role       = aws_iam_role.ingest.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
@@ -53,7 +53,7 @@ resource "aws_iam_role_policy" "ingest" {
         Sid    = "S3RawWrite"
         Effect = "Allow"
         Action = ["s3:PutObject"]
-        # raw/ and quarantine/ (FR-03, FR-04)
+        # raw/ and quarantine/ prefixes
         Resource = [
           "arn:aws:s3:::${var.raw_bucket}/raw/*",
           "arn:aws:s3:::${var.raw_bucket}/quarantine/*",
@@ -197,7 +197,7 @@ resource "aws_lambda_function" "ingest" {
   filename         = data.archive_file.ingest.output_path
   source_code_hash = data.archive_file.ingest.output_base64sha256
 
-  # sklearn + model load on cold start need memory + time (FR-05)
+  # sklearn plus the model load on cold start need memory and time
   memory_size = 1024
   timeout     = 30
 
@@ -215,7 +215,7 @@ resource "aws_lambda_function" "ingest" {
   depends_on = [aws_iam_role_policy_attachment.ingest_logs]
 }
 
-# NFR-07: readings that keep failing go to the DLQ after retries are exhausted
+# Readings that keep failing go to the DLQ after retries are exhausted
 resource "aws_lambda_function_event_invoke_config" "ingest" {
   function_name                = aws_lambda_function.ingest.function_name
   maximum_retry_attempts       = 2
@@ -265,7 +265,7 @@ resource "aws_lambda_function" "retrain" {
   filename         = data.archive_file.retrain.output_path
   source_code_hash = data.archive_file.retrain.output_base64sha256
 
-  # Scan + IF training: allow generous time (FR-12)
+  # Scan + IF training: allow generous time
   memory_size = 2048
   timeout     = 900
 

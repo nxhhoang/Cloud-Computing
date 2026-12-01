@@ -134,7 +134,7 @@ def test_should_replace_when_better():
 
 
 def test_should_replace_when_equal():
-    """FR-12: 'does not get worse' = ties are allowed."""
+    """A tie counts as 'not worse', so the new model still replaces the old one."""
     assert handler.should_replace(f1_new=0.7, f1_old=0.7) is True
 
 
@@ -158,7 +158,7 @@ def test_retrain_first_run_creates_v1(fake_aws):
     assert "latest.json" in keys
     latest = json.loads(dict(s3.puts)["latest.json"])
     assert latest["version"] == 1
-    # custom f1_score metric (NFR-05)
+    # custom f1_score metric is published
     assert cw.metrics and cw.metrics[0][1][0]["MetricName"] == "f1_score"
 
 

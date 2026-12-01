@@ -1,4 +1,4 @@
-﻿# Module: AWS Budgets - NFR-04
+﻿# Module: AWS Budgets
 # Monthly budget, alerts via SNS when spend crosses 50/80/100% of the limit.
 # Uses a separate topic (budget-alerts) so cost alerts stay decoupled from
 # data anomaly alerts.

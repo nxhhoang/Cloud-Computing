@@ -1,6 +1,6 @@
-﻿# Module: IoT Core - FR-01, FR-02
+﻿# Module: IoT Core
 # One thing + X.509 certificate per virtual device; each policy only allows
-# publishing to the device's own topic (NFR-03); the IoT Rule forwards messages
+# publishing to the device's own topic; the IoT Rule forwards messages
 # to the ingest Lambda. Certificates are written out to simulator/certs/<device>/
 # for the simulator to use (gitignored).
 
@@ -8,12 +8,12 @@ data "aws_iot_endpoint" "current" {
   endpoint_type = "iot:Data-ATS"
 }
 
-# AWS root CA so the simulator can verify the server (NFR-03)
+# AWS root CA so the simulator can verify the server
 data "http" "amazon_root_ca1" {
   url = "https://www.amazontrust.com/repository/AmazonRootCA1.pem"
 }
 
-# ---------------------------------------------------------------- IoT Rule (FR-02)
+# ---------------------------------------------------------------- IoT Rule
 
 resource "aws_iot_topic_rule" "readings_to_ingest" {
   name        = "readings-to-ingest"
@@ -113,7 +113,7 @@ data "aws_caller_identity" "current" {}
 # ---------------------------------------------------------------- Variables / Outputs
 
 variable "device_ids" {
-  description = "Virtual device list (FR-01: at least 3)"
+  description = "Virtual device list"
   type        = list(string)
 }
 

@@ -16,31 +16,31 @@ variable "alert_email" {
 }
 
 variable "budget_limit_usd" {
-  description = "Maximum monthly budget for budget alerts - NFR-04"
+  description = "Maximum monthly budget for budget alerts"
   type        = number
   default     = 5
 }
 
 variable "sim_interval_seconds" {
-  description = "Reading publish interval of the simulator in seconds - NFR-02"
+  description = "Reading publish interval of the simulator in seconds"
   type        = number
   default     = 5
 }
 
 variable "device_ids" {
-  description = "Virtual device list: each device gets its own IoT thing + certificate (FR-01)"
+  description = "Virtual device list: each device gets its own IoT thing + certificate"
   type        = list(string)
   default     = ["dev-01", "dev-02", "dev-03"]
 }
 
 variable "api_stage" {
-  description = "API Gateway stage name (docs/API.md example: /dev)"
+  description = "API Gateway stage name (e.g. dev)"
   type        = string
   default     = "dev"
 }
 
 variable "retrain_schedule" {
-  description = "EventBridge schedule for the retrain loop (FR-12), e.g. rate(7 days)"
+  description = "EventBridge schedule expression for the retrain loop, e.g. rate(7 days)"
   type        = string
   default     = "rate(7 days)"
 }

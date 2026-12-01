@@ -1,6 +1,6 @@
 """Tests for the query Lambda - run with: pytest.
 
-Main cases per docs/API.md, using fake tables instead of real DynamoDB.
+Main endpoint cases, using fake tables instead of real DynamoDB.
 """
 
 import json

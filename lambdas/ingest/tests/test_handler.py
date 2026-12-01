@@ -194,7 +194,7 @@ def test_handler_valid_normal_reading(fake_aws, monkeypatch):
 
     handler.handler(VALID, None)
 
-    # raw copy stored (FR-04), readings has an item (FR-04), devices upserted
+    # raw copy stored on S3, readings table has an item, devices upserted
     assert any(k.startswith("raw/") for _, k in s3.puts)
     assert len(tables["readings"].items) == 1
     item = tables["readings"].items[0]
@@ -217,11 +217,11 @@ def test_handler_anomaly_sends_alert(fake_aws, monkeypatch):
 
     handler.handler(reading, None)
 
-    # FR-06: one item in the anomalies table
+    # one item in the anomalies table
     assert len(tables["anomalies"].items) == 1
     anomaly = tables["anomalies"].items[0]
     assert anomaly["device_id"] == "dev-01"
-    # FR-07: SNS email contains {device, ts, score}
+    # SNS email contains {device, ts, score}
     assert len(sns.published) == 1
     alert = sns.published[0]
     assert alert["device"] == "dev-01"
@@ -237,8 +237,8 @@ def test_handler_aws_error_reraises(fake_aws, monkeypatch):
         raise RuntimeError("dynamodb down")
 
     tables["readings"].put_item = boom
-    # first step: the raw S3 put_object must have happened, then the exception propagates
-    # (NFR-07: Lambda retry, then DLQ after retries are exhausted)
+    # the raw S3 put must have happened, then the exception propagates
+    # so Lambda retries and finally routes the event to the DLQ
     with pytest.raises(RuntimeError):
         handler.handler(VALID, None)
     assert any(k.startswith("raw/") for _, k in s3.puts)

@@ -79,7 +79,7 @@ jobs:
       - name: Terraform validate
         run: terraform -chdir=iac validate
 
-      - name: Terraform fmt (informational only)
+      - name: Terraform fmt (non-blocking)
         run: terraform -chdir=iac fmt -check -recursive
         continue-on-error: true
 
