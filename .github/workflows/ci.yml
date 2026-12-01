@@ -68,7 +68,7 @@ jobs:
 
       - name: Create placeholder .build directories
         run: |
-          for fn in ingest query retrain; do
+          for fn in ingest query; do
             mkdir -p "lambdas/$fn/.build"
             cp "lambdas/$fn/handler.py" "lambdas/$fn/.build/handler.py"
           done
@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fn: [ingest, query, retrain]
+        fn: [ingest, query]
 
     steps:
       - name: Checkout repository

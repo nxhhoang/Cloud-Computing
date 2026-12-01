@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package the 3 Lambda functions (or one specific function) for Terraform to zip.
+# Package the Lambda functions (or one specific function) for Terraform to zip.
 # Result: lambdas/<fn>/.build/ containing handler.py + Linux-compatible dependencies.
 # Terraform (iac/modules/lambda, archive_file) zips this directory at apply time.
 #
@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 PYTHON_VERSION="${PYTHON_VERSION:-3.12}"
 
 if [ $# -eq 0 ]; then
-  FUNCS=(ingest query retrain)
+  FUNCS=(ingest query)
 else
   FUNCS=("$@")
 fi

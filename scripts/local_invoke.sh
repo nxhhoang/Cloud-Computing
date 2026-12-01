@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FUNC="${1:?Usage: local_invoke.sh <ingest|query|retrain> [event.json]}"
+FUNC="${1:?Usage: local_invoke.sh <ingest|query> [event.json]}"
 EVENT="${2:-}"
 
 cd "lambdas/$FUNC"

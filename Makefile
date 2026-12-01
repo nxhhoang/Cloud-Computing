@@ -35,11 +35,10 @@ simulate:
 logs:
 	aws logs tail /aws/lambda/ingest --follow
 
-# pytest for all 3 Lambda functions
+# pytest for the Lambda functions
 test:
 	cd lambdas/ingest && pytest
 	cd lambdas/query && pytest
-	cd lambdas/retrain && pytest
 
 # Remove local artifacts
 clean:
