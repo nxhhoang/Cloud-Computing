@@ -35,10 +35,11 @@ simulate:
 logs:
 	aws logs tail /aws/lambda/ingest --follow
 
-# pytest for the Lambda functions
+# pytest for the Lambda functions and the model contract tests
 test:
 	cd lambdas/ingest && pytest
 	cd lambdas/query && pytest
+	cd training && pytest
 
 # Remove local artifacts
 clean:

@@ -1,0 +1,323 @@
+{
+  "algorithm": "IsolationForest + k-sigma threshold rule (hybrid)",
+  "trained_at": "2026-12-01T08:12:47.161647+00:00",
+  "hyperparameters": {
+    "contamination": 0.1,
+    "n_estimators": 300,
+    "random_state": 42
+  },
+  "thresholds": {
+    "if_threshold": 0.541395,
+    "z_threshold": 3.0
+  },
+  "tuning": {
+    "grid": [
+      {
+        "contamination": 0.005,
+        "n_estimators": 100,
+        "f1": 0.0911
+      },
+      {
+        "contamination": 0.005,
+        "n_estimators": 200,
+        "f1": 0.09
+      },
+      {
+        "contamination": 0.005,
+        "n_estimators": 300,
+        "f1": 0.0909
+      },
+      {
+        "contamination": 0.01,
+        "n_estimators": 100,
+        "f1": 0.1002
+      },
+      {
+        "contamination": 0.01,
+        "n_estimators": 200,
+        "f1": 0.0972
+      },
+      {
+        "contamination": 0.01,
+        "n_estimators": 300,
+        "f1": 0.0996
+      },
+      {
+        "contamination": 0.02,
+        "n_estimators": 100,
+        "f1": 0.1204
+      },
+      {
+        "contamination": 0.02,
+        "n_estimators": 200,
+        "f1": 0.1178
+      },
+      {
+        "contamination": 0.02,
+        "n_estimators": 300,
+        "f1": 0.1233
+      },
+      {
+        "contamination": 0.05,
+        "n_estimators": 100,
+        "f1": 0.212
+      },
+      {
+        "contamination": 0.05,
+        "n_estimators": 200,
+        "f1": 0.2081
+      },
+      {
+        "contamination": 0.05,
+        "n_estimators": 300,
+        "f1": 0.2078
+      },
+      {
+        "contamination": 0.1,
+        "n_estimators": 100,
+        "f1": 0.3306
+      },
+      {
+        "contamination": 0.1,
+        "n_estimators": 200,
+        "f1": 0.3344
+      },
+      {
+        "contamination": 0.1,
+        "n_estimators": 300,
+        "f1": 0.3384
+      }
+    ],
+    "selected_on": "evaluation split"
+  },
+  "data": {
+    "train_rows": 28311,
+    "sources": [
+      {
+        "source": "anomaly-free/anomaly-free.csv",
+        "train_rows": 9394,
+        "cutoff_index": null
+      },
+      {
+        "source": "valve1/0.csv",
+        "train_rows": 573,
+        "cutoff_index": 574
+      },
+      {
+        "source": "valve1/1.csv",
+        "train_rows": 571,
+        "cutoff_index": 572
+      },
+      {
+        "source": "valve1/2.csv",
+        "train_rows": 566,
+        "cutoff_index": 566
+      },
+      {
+        "source": "valve1/3.csv",
+        "train_rows": 572,
+        "cutoff_index": 574
+      },
+      {
+        "source": "valve1/4.csv",
+        "train_rows": 572,
+        "cutoff_index": 573
+      },
+      {
+        "source": "valve1/5.csv",
+        "train_rows": 577,
+        "cutoff_index": 577
+      },
+      {
+        "source": "valve1/6.csv",
+        "train_rows": 576,
+        "cutoff_index": 576
+      },
+      {
+        "source": "valve1/7.csv",
+        "train_rows": 578,
+        "cutoff_index": 578
+      },
+      {
+        "source": "valve1/8.csv",
+        "train_rows": 572,
+        "cutoff_index": 572
+      },
+      {
+        "source": "valve1/9.csv",
+        "train_rows": 572,
+        "cutoff_index": 574
+      },
+      {
+        "source": "valve1/10.csv",
+        "train_rows": 573,
+        "cutoff_index": 573
+      },
+      {
+        "source": "valve1/11.csv",
+        "train_rows": 572,
+        "cutoff_index": 572
+      },
+      {
+        "source": "valve1/12.csv",
+        "train_rows": 570,
+        "cutoff_index": 570
+      },
+      {
+        "source": "valve1/13.csv",
+        "train_rows": 570,
+        "cutoff_index": 570
+      },
+      {
+        "source": "valve1/14.csv",
+        "train_rows": 569,
+        "cutoff_index": 569
+      },
+      {
+        "source": "valve1/15.csv",
+        "train_rows": 574,
+        "cutoff_index": 574
+      },
+      {
+        "source": "valve2/0.csv",
+        "train_rows": 562,
+        "cutoff_index": 562
+      },
+      {
+        "source": "valve2/1.csv",
+        "train_rows": 560,
+        "cutoff_index": 560
+      },
+      {
+        "source": "valve2/2.csv",
+        "train_rows": 565,
+        "cutoff_index": 565
+      },
+      {
+        "source": "valve2/3.csv",
+        "train_rows": 564,
+        "cutoff_index": 564
+      },
+      {
+        "source": "other/9.csv",
+        "train_rows": 557,
+        "cutoff_index": 557
+      },
+      {
+        "source": "other/11.csv",
+        "train_rows": 109,
+        "cutoff_index": 109
+      },
+      {
+        "source": "other/12.csv",
+        "train_rows": 568,
+        "cutoff_index": 568
+      },
+      {
+        "source": "other/13.csv",
+        "train_rows": 568,
+        "cutoff_index": 568
+      },
+      {
+        "source": "other/14.csv",
+        "train_rows": 571,
+        "cutoff_index": 571
+      },
+      {
+        "source": "other/15.csv",
+        "train_rows": 574,
+        "cutoff_index": 574
+      },
+      {
+        "source": "other/16.csv",
+        "train_rows": 573,
+        "cutoff_index": 573
+      },
+      {
+        "source": "other/17.csv",
+        "train_rows": 571,
+        "cutoff_index": 572
+      },
+      {
+        "source": "other/18.csv",
+        "train_rows": 572,
+        "cutoff_index": 572
+      },
+      {
+        "source": "other/19.csv",
+        "train_rows": 569,
+        "cutoff_index": 569
+      },
+      {
+        "source": "other/20.csv",
+        "train_rows": 570,
+        "cutoff_index": 570
+      },
+      {
+        "source": "other/21.csv",
+        "train_rows": 568,
+        "cutoff_index": 569
+      },
+      {
+        "source": "other/22.csv",
+        "train_rows": 567,
+        "cutoff_index": 569
+      },
+      {
+        "source": "other/23.csv",
+        "train_rows": 572,
+        "cutoff_index": 572
+      }
+    ]
+  },
+  "model": {
+    "valve1": {
+      "precision": 0.8925,
+      "recall": 0.0474,
+      "f1": 0.09
+    },
+    "valve2": {
+      "precision": 0.8804,
+      "recall": 0.0534,
+      "f1": 0.1007
+    },
+    "other": {
+      "precision": 0.6304,
+      "recall": 0.4879,
+      "f1": 0.5501
+    },
+    "overall": {
+      "precision": 0.6544,
+      "recall": 0.2282,
+      "f1": 0.3384
+    }
+  },
+  "baseline": {
+    "valve1": {
+      "precision": 0.8824,
+      "recall": 0.0024,
+      "f1": 0.0047
+    },
+    "valve2": {
+      "precision": 0.5556,
+      "recall": 0.0033,
+      "f1": 0.0066
+    },
+    "other": {
+      "precision": 0.4516,
+      "recall": 0.1051,
+      "f1": 0.1705
+    },
+    "overall": {
+      "precision": 0.458,
+      "recall": 0.0445,
+      "f1": 0.0811
+    }
+  },
+  "counts": {
+    "eval_rows": 18531,
+    "eval_anomalies": 13241,
+    "model_flagged": 4618,
+    "baseline_flagged": 1286
+  }
+}
