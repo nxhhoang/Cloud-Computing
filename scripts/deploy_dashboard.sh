@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sync the static dashboard to S3 (FR-09).
+# Sync the static dashboard to S3.
 # API_BASE_URL (from .env) is injected into config.js of the copied version
 # before syncing, so dashboard/config.js in the repo never needs manual edits.
 set -euo pipefail
