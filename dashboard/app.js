@@ -1,10 +1,10 @@
-// Dashboard: calls the REST API per docs/API.md and renders charts (FR-09, FR-13).
+// Dashboard: calls the REST API and renders the charts.
 //
 // How it works:
 //   - polls every 5 seconds: GET /devices, GET /devices/{id}/readings, GET /devices/{id}/anomalies
 //   - keeps a 15-minute rolling buffer for the selected device
 //   - anomaly points are drawn in red, tooltip shows the anomaly score
-//   - FR-13: 60-second forecast via linear regression over the last 60 points (no backend needed)
+//   - 60-second forecast via linear regression over the last 60 points (no backend needed)
 
 "use strict";
 
@@ -104,7 +104,7 @@ async function refreshAnomalies(deviceId) {
   renderAnomalies(data.items || []);
 }
 
-// ---------------------------------------------------------------- forecast (FR-13)
+// ---------------------------------------------------------------- forecast
 
 function linearForecast(points, steps = FORECAST_STEPS, stepSec = POLL_MS / 1000) {
   const n = points.length;
@@ -163,11 +163,11 @@ function renderChart() {
   const values = readings.map((r) => r.metrics[state.channel]);
   const anomalyFlags = readings.map((r) => r.label === "anomaly");
 
-  // point colors: red for anomaly, blue for normal (FR-09)
+  // point colors: red for anomaly, blue for normal
   const pointColors = anomalyFlags.map((a) => (a ? "#ff5252" : "#4fc3f7"));
   const pointRadius = anomalyFlags.map((a) => (a ? 5 : 2));
 
-  // FR-13: linear forecast over the last 60 points of the selected channel
+  // linear forecast over the last 60 points of the selected channel
   let forecastLabels = [];
   let forecastValues = [];
   if (state.forecast && readings.length >= 5) {
