@@ -25,10 +25,9 @@ node "Máy phát triển (Dev machine)" as Dev {
 
 cloud "AWS Region (Free Tier)" as AWS {
   node "AWS IoT Core\nMQTT :8883 (TLS, X.509)\nIoT Rules (SQL)" as IoT
-  node "AWS Lambda\ningest / query / retrain" as Lam
+  node "AWS Lambda\ningest / query" as Lam
   node "Amazon API Gateway\nHTTPS" as Api
   node "Amazon SNS\nanomaly-alerts" as Sns
-  node "EventBridge + Step Functions" as EB
   node "CloudWatch\nlogs, metrics, alarms" as CW
   node "IAM\nroles, policies (least privilege)" as IAM
   database "DynamoDB\nreadings / anomalies / devices" as DDB
@@ -49,7 +48,6 @@ Lam --> S3
 Lam --> Sns
 Sns --> OP : email cảnh báo
 IoT --> Lam
-EB --> Lam
 Lam --> CW : logs, metrics
 
 note bottom of AWS
