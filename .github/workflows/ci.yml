@@ -2,12 +2,13 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main, master]
     paths:
       - 'lambdas/**'
       - 'iac/**'
       - 'dashboard/**'
       - 'scripts/**'
+      - 'training/**'
       - 'Makefile'
       - '.github/workflows/ci.yml'
   pull_request:
@@ -16,6 +17,7 @@ on:
       - 'iac/**'
       - 'dashboard/**'
       - 'scripts/**'
+      - 'training/**'
       - 'Makefile'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
@@ -39,12 +41,12 @@ jobs:
           python-version: '3.12'
 
       - name: Python syntax check
-        run: python -m compileall -q lambdas
+        run: python -m compileall -q lambdas training
 
       - name: Python lint
         run: |
           pip install flake8
-          flake8 --select=E9,F --extend-exclude=.build lambdas
+          flake8 --select=E9,F --extend-exclude=.build lambdas training
 
       - name: JS syntax check (node --check)
         run: |
