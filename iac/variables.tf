@@ -38,9 +38,3 @@ variable "api_stage" {
   type        = string
   default     = "dev"
 }
-
-variable "retrain_schedule" {
-  description = "EventBridge schedule expression for the retrain loop, e.g. rate(7 days)"
-  type        = string
-  default     = "rate(7 days)"
-}

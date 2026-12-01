@@ -1,5 +1,5 @@
 # Wire up all infrastructure modules.
-# Dependency order: storage -> notify -> lambda -> (api, iot, schedule); budget is standalone.
+# Dependency order: storage -> notify -> lambda -> (api, iot); budget is standalone.
 # Before running: ./scripts/package_lambdas.sh (creates lambdas/*/.build for archive_file).
 
 locals {
@@ -53,13 +53,6 @@ module "iot" {
   device_ids           = var.device_ids
   ingest_function_name = module.lambda.ingest_function_name
   ingest_function_arn  = module.lambda.ingest_function_arn
-}
-
-module "schedule" {
-  source = "./modules/schedule"
-
-  schedule_expression  = var.retrain_schedule
-  retrain_function_arn = module.lambda.retrain_function_arn
 }
 
 module "budget" {

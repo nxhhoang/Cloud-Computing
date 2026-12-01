@@ -1,5 +1,5 @@
 ﻿# Module: Lambda
-# 3 functions: ingest / query / retrain, each with its own least-privilege IAM role.
+# 2 functions: ingest / query, each with its own least-privilege IAM role.
 # Source code is zipped from lambdas/<fn>/.build (created by ./scripts/package_lambdas.sh).
 
 # ---------------------------------------------------------------- DLQ
@@ -114,51 +114,6 @@ resource "aws_iam_role_policy" "query" {
   })
 }
 
-# ---------------------------------------------------------------- Role: retrain
-
-resource "aws_iam_role" "retrain" {
-  name               = "skab-retrain-role"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-}
-
-resource "aws_iam_role_policy_attachment" "retrain_logs" {
-  role       = aws_iam_role.retrain.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-resource "aws_iam_role_policy" "retrain" {
-  name = "skab-retrain-policy"
-  role = aws_iam_role.retrain.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "DynamoDBScanReadings"
-        Effect = "Allow"
-        Action = ["dynamodb:Scan"]
-        # Scan needs permission on both the table and its indexes
-        Resource = [
-          "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/${var.table_readings}",
-          "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/${var.table_readings}/*",
-        ]
-      },
-      {
-        Sid       = "S3ModelReadWrite"
-        Effect    = "Allow"
-        Action    = ["s3:GetObject", "s3:PutObject"]
-        Resources = ["arn:aws:s3:::${var.model_bucket}/*"]
-      },
-      {
-        Sid       = "CloudWatchPutMetric"
-        Effect    = "Allow"
-        Action    = ["cloudwatch:PutMetricData"]
-        Resources = ["*"]
-      },
-    ]
-  })
-}
-
 # ---------------------------------------------------------------- Packaging
 
 data "archive_file" "ingest" {
@@ -172,13 +127,6 @@ data "archive_file" "query" {
   type        = "zip"
   source_dir  = "${path.module}/../../../lambdas/query/.build"
   output_path = "${path.module}/../../../lambdas/query/.build.zip"
-  excludes    = ["__pycache__"]
-}
-
-data "archive_file" "retrain" {
-  type        = "zip"
-  source_dir  = "${path.module}/../../../lambdas/retrain/.build"
-  output_path = "${path.module}/../../../lambdas/retrain/.build.zip"
   excludes    = ["__pycache__"]
 }
 
@@ -254,38 +202,6 @@ resource "aws_lambda_function" "query" {
   depends_on = [aws_iam_role_policy_attachment.query_logs]
 }
 
-# ---------------------------------------------------------------- Function: retrain
-
-resource "aws_lambda_function" "retrain" {
-  function_name = "retrain"
-  role          = aws_iam_role.retrain.arn
-  runtime       = local.runtime
-  handler       = "handler.handler"
-
-  filename         = data.archive_file.retrain.output_path
-  source_code_hash = data.archive_file.retrain.output_base64sha256
-
-  # Scan + IF training: allow generous time
-  memory_size = 2048
-  timeout     = 900
-
-  environment {
-    variables = {
-      TABLE_READINGS = var.table_readings
-      MODEL_BUCKET   = var.model_bucket
-      MAX_ROWS       = tostring(var.retrain_max_rows)
-    }
-  }
-
-  depends_on = [aws_iam_role_policy_attachment.retrain_logs]
-}
-
-# ---------------------------------------------------------------- Data sources
-
-data "aws_region" "current" {}
-
-data "aws_caller_identity" "current" {}
-
 # ---------------------------------------------------------------- Variables / Outputs
 
 variable "table_readings" {
@@ -330,12 +246,6 @@ variable "stale_after_seconds" {
   default     = 10
 }
 
-variable "retrain_max_rows" {
-  description = "Maximum number of readings to scan per retrain run"
-  type        = number
-  default     = 50000
-}
-
 output "ingest_function_name" {
   value = aws_lambda_function.ingest.function_name
 }
@@ -350,10 +260,6 @@ output "query_function_name" {
 
 output "query_function_arn" {
   value = aws_lambda_function.query.arn
-}
-
-output "retrain_function_arn" {
-  value = aws_lambda_function.retrain.arn
 }
 
 output "ingest_dlq_url" {
