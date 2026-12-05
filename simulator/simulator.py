@@ -216,7 +216,12 @@ def create_mqtt_client(device_id: str, endpoint: str, port: int, certs_dir: Path
     return client
 
 
-def build_reading_payload(device_id: str, row: dict, selected_channels) -> dict:
+def build_reading_payload(
+    device_id: str,
+    row: dict,
+    selected_channels,
+    include_sent_at: bool = True,
+) -> dict:
     """Convert one CSV row into the standard reading JSON payload.
 
     Parameters
@@ -227,13 +232,17 @@ def build_reading_payload(device_id: str, row: dict, selected_channels) -> dict:
         One CSV row (semicolon-separated file parsed by DictReader).
     selected_channels : "all" or list of str
         Channel filter from the device configuration.
+    include_sent_at : bool, optional
+        When True (default), add a ``sent_at`` timestamp in UTC ISO-8601 with
+        millisecond precision. Unlike ``ts`` it is meant for latency
+        measurements, so it keeps sub-second precision.
 
     Returns
     -------
     dict
-        ``{"device_id": ..., "ts": ..., "metrics": {...}}`` with ``ts`` in
-        UTC ISO-8601 Z format and wall-clock time, so replayed data stays
-        inside the dashboard's recent-data window.
+        ``{"device_id": ..., "ts": ..., "metrics": {...}}`` plus ``sent_at``
+        when requested, with ``ts`` in UTC ISO-8601 Z format and wall-clock
+        time so replayed data stays inside the dashboard's recent-data window.
 
     """
     metrics = {}
@@ -247,11 +256,18 @@ def build_reading_payload(device_id: str, row: dict, selected_channels) -> dict:
             except ValueError:
                 continue
 
-    return {
+    payload = {
         "device_id": device_id,
         "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "metrics": metrics,
     }
+    if include_sent_at:
+        payload["sent_at"] = (
+            datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace(
+                "+00:00", "Z"
+            )
+        )
+    return payload
 
 
 def run_device_simulator(
@@ -262,6 +278,7 @@ def run_device_simulator(
     certs_dir: Path,
     dry_run: bool = False,
     stop_event: threading.Event = None,
+    include_sent_at: bool = True,
 ) -> None:
     """Run one device's publish loop (call inside a dedicated thread).
 
@@ -281,6 +298,8 @@ def run_device_simulator(
         Log payloads instead of publishing.
     stop_event : threading.Event, optional
         Set by the main thread to stop the loop gracefully.
+    include_sent_at : bool, optional
+        Whether to attach a ``sent_at`` timestamp to each reading.
 
     """
     threading.current_thread().name = device_id
@@ -325,7 +344,9 @@ def run_device_simulator(
                 if stop_event and stop_event.is_set():
                     break
 
-                payload = build_reading_payload(device_id, row, channels_cfg)
+                payload = build_reading_payload(
+                    device_id, row, channels_cfg, include_sent_at=include_sent_at
+                )
                 payload_json = json.dumps(payload, ensure_ascii=False)
 
                 if dry_run:
@@ -366,6 +387,11 @@ def main() -> None:
     parser.add_argument(
         "--dry-run", action="store_true", help="Log payloads locally, no AWS connection"
     )
+    parser.add_argument(
+        "--no-sent-at",
+        action="store_true",
+        help="Omit the sent_at timestamp from readings (latency measurement aid)",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -393,7 +419,16 @@ def main() -> None:
     for dev_id, dev_cfg in devices.items():
         t = threading.Thread(
             target=run_device_simulator,
-            args=(dev_id, dev_cfg, defaults, args.endpoint, certs_dir, args.dry_run, stop_event),
+            args=(
+                dev_id,
+                dev_cfg,
+                defaults,
+                args.endpoint,
+                certs_dir,
+                args.dry_run,
+                stop_event,
+                not args.no_sent_at,
+            ),
             name=dev_id,
             daemon=True,
         )

@@ -61,6 +61,22 @@ def test_payload_shape_and_skipped_columns():
     datetime.fromisoformat(reading["ts"].replace("Z", "+00:00"))
 
 
+def test_payload_includes_sent_at_for_latency_measurements():
+    import re
+    from datetime import datetime
+
+    reading = build_reading_payload("dev-01", CSV_ROW, "all")
+    assert "sent_at" in reading
+    # millisecond precision so sub-second latency can be measured
+    assert re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$", reading["sent_at"])
+    datetime.fromisoformat(reading["sent_at"].replace("Z", "+00:00"))
+
+
+def test_payload_can_omit_sent_at():
+    reading = build_reading_payload("dev-01", CSV_ROW, "all", include_sent_at=False)
+    assert "sent_at" not in reading
+
+
 def test_channel_filter():
     reading = build_reading_payload("dev-01", CSV_ROW, ["Current", "Voltage"])
     assert set(reading["metrics"]) == {"Current", "Voltage"}
