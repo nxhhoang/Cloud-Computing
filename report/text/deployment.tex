@@ -1,4 +1,4 @@
-\section{Triển khai và giao diện người dùng}
+\section{Triển khai và giao diện người dùng}\label{sec:deployment}
 
 Mục này trình bày kết quả hiện thực hóa hệ thống theo kiến trúc ở Section~\ref{sec:architecture}, bao gồm tổ chức mã nguồn, quy trình triển khai bằng IaC và các giao diện vận hành thực tế.
 
@@ -15,7 +15,7 @@ Mục này trình bày kết quả hiện thực hóa hệ thống theo kiến t
 
 \subsection{Tổ chức mã nguồn và triển khai hạ tầng (IaC)}
 
-Repository được tổ chức theo từng thành phần độc lập của kiến trúc serverless:
+Repository được tổ chức theo từng thành phần độc lập của kiến trúc serverless: \medskip
 
 \begin{lstlisting}[language={},numbers=none]
 Cloud-Computing/
@@ -29,7 +29,7 @@ Cloud-Computing/
 |-- scripts/                # Dong goi, deploy, kiem chung
 |-- docs/                   # API, checklist, quyet dinh, huong dan AWS
 `-- report/                 # Bao cao + so do PlantUML
-\end{lstlisting}
+\end{lstlisting}  \medskip
 
 Quy trình triển khai được chuẩn hóa trong Makefile và tài liệu \texttt{docs/AWS\_DEPLOYMENT.md}, chạy trên region \texttt{ap-southeast-2} theo giới hạn Service Control Policy của account. Trình tự thực hiện:
 
