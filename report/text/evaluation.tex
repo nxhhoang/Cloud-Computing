@@ -177,7 +177,7 @@ Dashboard (API + Lambda query, 1 người xem) & 0,00008637 & 0,00008637 \\
 \label{tab:cost-estimate}
 \end{table}
 
-Như thể hiện ở bảng trên, tổng chi phí vận hành trong 5 phút đều dưới 1 cent cho cả hai kịch bản, thấp hơn rất nhiều so với ngưỡng ngân sách 5~USD đã thiết lập. Ngay cả trong phiên kiểm thử 10 phút với 10 thiết bị, hệ thống ghi nhận 1.182~message IoT, 1.182 lượt thực thi Lambda \texttt{ingest}, 2.364 lượt ghi DynamoDB cho hai bảng \texttt{readings} và \texttt{devices} cùng 427 sự kiện bất thường; toàn bộ mức tiêu thụ này đều nằm trọn trong hạn mức miễn phí (Free Tier) của Lambda, CloudWatch Logs, alarm và dashboard. Bên cạnh đó, cơ chế kiểm soát chi phí cũng được đảm bảo thông qua AWS Budgets (tự động gửi cảnh báo khi vượt ngưỡng) và quy trình thu hồi toàn bộ tài nguyên bằng lệnh \texttt{terraform destroy} sau khi kết thúc demo.
+Như thể hiện ở bảng trên, tổng chi phí vận hành trong 5 phút đều dưới 1 cent cho cả hai kịch bản, thấp hơn rất nhiều so với ngưỡng ngân sách 5~USD đã thiết lập. Ngay cả trong phiên kiểm thử 10 phút với 10 thiết bị, hệ thống ghi nhận 1.182~message IoT, 1.182 lượt thực thi Lambda \texttt{ingest}, 2.364 lượt ghi DynamoDB cho hai bảng \texttt{readings} và \texttt{devices} cùng 427 sự kiện bất thường; toàn bộ mức tiêu thụ này đều nằm trọn trong hạn mức miễn phí (Free Tier) của Lambda, CloudWatch Logs, alarm và dashboard. Bên cạnh đó, cơ chế kiểm soát chi phí cũng được đảm bảo thông qua AWS Budgets (tự động gửi cảnh báo khi vượt ngưỡng) và toàn bộ tài nguyên đã được thu hồi bằng lệnh \texttt{terraform destroy} sau buổi demo; kiểm tra trên các console dịch vụ không còn Lambda, bảng DynamoDB, bucket, IoT thing, SNS topic, API Gateway, CloudFront distribution hay alarm nào của dự án.
 
 \subsection{Đối chiếu tiêu chí nghiệm thu}
 
@@ -234,7 +234,7 @@ Nghiệm thu 2 & Anomaly được gắn nhãn và gửi email; có ảnh minh ch
 \hline
 Nghiệm thu 3 & Báo cáo có số liệu mô hình so với baseline & Đạt \\
 \hline
-Nghiệm thu 4 & Triển khai bằng IaC thành công; \texttt{destroy} kiểm tra sau buổi demo & Một phần \\
+Nghiệm thu 4 & Terraform tạo 150 tài nguyên từ account sạch; \texttt{destroy} xóa sạch tài nguyên dự án & Đạt \\
 \hline
 \caption{Tổng hợp đối chiếu yêu cầu và tiêu chí nghiệm thu}
 \label{tab:acceptance-summary}
