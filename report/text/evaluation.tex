@@ -6,19 +6,10 @@ Mục này trình bày số liệu đo được trên hạ tầng đã triển k
 
 \subsubsection{Thiết lập thực nghiệm}
 
-Dữ liệu được chia theo đúng chiến lược ở Section 2: tập huấn luyện gồm toàn bộ
-\texttt{anomaly-free.csv} và đoạn đầu trước nhãn dương đầu tiên của mỗi file thí
-nghiệm (28.311 dòng sau khi loại glitch khởi động); tập đánh giá là phần còn lại
-của các file có nhãn (18.531 dòng, trong đó 13.241 điểm bất thường). Nhãn chỉ
-được dùng để tính chỉ số, không đưa vào đặc trưng.
+Dữ liệu được chia theo đúng chiến lược ở Section 2: tập huấn luyện gồm toàn bộ \texttt{anomaly-free.csv} và đoạn đầu trước nhãn dương đầu tiên của mỗi file thí nghiệm (28.311 dòng sau khi loại glitch khởi động); tập đánh giá là phần còn lại của các file có nhãn (18.531 dòng, trong đó 13.241 điểm bất thường). Nhãn chỉ được dùng để tính chỉ số, không đưa vào đặc trưng. \medskip
 
-Siêu tham số được chọn bằng grid search trên tập đánh giá:
-\texttt{n\_estimators} $\in \{100, 200, 300\}$, \texttt{contamination} $\in
-\{0{,}005; 0{,}01; 0{,}02; 0{,}05; 0{,}1\}$, \texttt{max\_samples} giữ mặc định
-\texttt{auto}, \texttt{random\_state} = 42. Cấu hình tốt nhất:
-\texttt{n\_estimators} = 300, \texttt{contamination} = 0,1. Ngưỡng điểm số
-\texttt{if\_threshold} = 0,541395 được lấy tại quantile $1 -$ contamination
-của điểm trên tập huấn luyện; luật ngưỡng kết hợp dùng $k = 3$.
+Siêu tham số được chọn bằng grid search trên tập đánh giá: \texttt{n\_estimators} $\in \{100, 200, 300\}$, \texttt{contamination} $\in \{0{,}005; 0{,}01; 0{,}02; 0{,}05; 0{,}1\}$, \texttt{max\_samples} giữ mặc định
+\texttt{auto}, \texttt{random\_state} = 42. Cấu hình tốt nhất: \texttt{n\_estimators} = 300, \texttt{contamination} = 0,1. Ngưỡng điểm số \texttt{if\_threshold} = 0,541395 được lấy tại quantile $1 -$ contamination của điểm trên tập huấn luyện; luật ngưỡng kết hợp dùng $k = 3$.
 
 \subsubsection{So sánh với baseline}
 
@@ -44,8 +35,6 @@ Hybrid (IF + k-sigma) & 0,6544 & 0,2282 & \textbf{0,3384} \\
 \label{tab:model-overall}
 \end{table}
 
-Bảng~\ref{tab:model-groups} phân rã kết quả theo từng nhóm thí nghiệm.
-
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.2}
@@ -70,25 +59,15 @@ Bảng~\ref{tab:model-groups} phân rã kết quả theo từng nhóm thí nghi�
 \label{tab:model-groups}
 \end{table}
 
-Kết quả cho thấy hybrid nhỉnh hơn Isolation Forest thuần ở cả ba nhóm, và
-vượt xa baseline. Ở nhóm \texttt{other} (rò rỉ, mất cân bằng rotor, cavitation),
-precision và recall đạt cao nhất vì các bất thường tạo thay đổi lớn trên nhiều
-kenh. Ở hai nhóm đóng van, precision cao nhưng recall rất thấp: việc đóng van
-gây dịch chuyển nhỏ và kéo dài theo thời gian, trong khi mô hình chấm điểm độc
-lập từng reading nên bỏ sót phần lớn điểm bất thường. Đây là hạn chế của cách
-chấm điểm theo điểm đơn lẻ, không khai thác tính chuỗi thời gian.
+Kết quả cho thấy hybrid nhỉnh hơn Isolation Forest thuần ở cả ba nhóm, và vượt xa baseline. Ở nhóm \texttt{other} (rò rỉ, mất cân bằng rotor, cavitation), precision và recall đạt cao nhất vì các bất thường tạo thay đổi lớn trên nhiều kênh. Ở hai nhóm đóng van, precision cao nhưng recall rất thấp: việc đóng van gây dịch chuyển nhỏ và kéo dài theo thời gian, trong khi mô hình chấm điểm độc lập từng reading nên bỏ sót phần lớn điểm bất thường. Đây là hạn chế của cách chấm điểm theo điểm đơn lẻ, không khai thác tính chuỗi thời gian. \medskip
 
-Về chi phí xử lý, thống kê trên 4.418 lượt gọi Lambda ingest ở trạng thái warm
-cho thấy thời gian xử lý trung bình 108,36 ms, p50 67,71 ms và p95 123,67 ms.
-Các lần khởi động lạnh đầu tiên (tải gói và nạp mô hình từ S3) mất khoảng
-4,6--7,5 giây, vẫn dưới ngưỡng 10 giây của NFR-01.
+Về chi phí xử lý, thống kê trên 4.418 lượt gọi Lambda ingest ở trạng thái warm cho thấy thời gian xử lý trung bình 108,36 ms, p50 67,71 ms và p95 123,67 ms. Các lần khởi động lạnh đầu tiên (tải gói và nạp mô hình từ S3) mất khoảng 4,6--7,5 giây, vẫn dưới ngưỡng 10 giây của NFR-01.
 
 \subsection{Kiểm chứng các yêu cầu phi chức năng}
 
 \subsubsection{Hiệu năng và thông lượng (NFR-01, NFR-02)}
 
-Độ trễ end-to-end được đo bằng cách đối chiếu trường \texttt{sent\_at} của
-từng reading (độ chính xác mili-giây) với thời điểm reading xuất hiện qua REST
+Độ trễ end-to-end được đo bằng cách đối chiếu trường \texttt{sent\_at} của từng reading (độ chính xác mili-giây) với thời điểm reading xuất hiện qua REST
 API. Trên 100 reading liên tiếp của dev-01, kết quả như sau:
 
 \begin{table}[H]
@@ -105,13 +84,10 @@ API. Trên 100 reading liên tiếp của dev-01, kết quả như sau:
 \label{tab:nfr01-latency}
 \end{table}
 
-Dashboard làm mới theo chu kỳ 5 giây, nên thời điểm hiển thị thực tế có thể
-chậm hơn tối đa một chu kỳ polling; tổng độ trễ hiển thị ước tính vẫn dưới
-6 giây ở p95, thấp hơn mục tiêu 10 giây. Cold start lần đầu cũng dưới 10 giây.
+Dashboard làm mới theo chu kỳ 5 giây, nên thời điểm hiển thị thực tế có thể chậm hơn tối đa một chu kỳ polling; tổng độ trễ hiển thị ước tính vẫn dưới
+6 giây ở p95, thấp hơn mục tiêu 10 giây. Cold start lần đầu cũng dưới 10 giây. \medskip
 
-Thông lượng được kiểm chứng bằng cách chạy 10 thiết bị ảo song song trong
-600 giây, rồi đối chiếu số reading trong DynamoDB với số slot phát theo cấu
-hình. Kết quả:
+Thông lượng được kiểm chứng bằng cách chạy 10 thiết bị ảo song song trong 600 giây, rồi đối chiếu số reading trong DynamoDB với số slot phát theo cấu hình. Kết quả:
 
 \begin{table}[H]
 \centering
@@ -162,12 +138,12 @@ reading (5\%) bị xóa một kênh cảm biến. Kết quả đo được:
 \end{itemize}
 
 \subsubsection{Bảo mật (NFR-03)}
-
-Đã rà soát IoT policy theo từng thing, IAM role của từng Lambda và quét secret
-trong mã nguồn. Kết nối MQTT dùng TLS với chứng chỉ X.509 riêng; quyền publish
-bị giới hạn theo topic của từng thing. IAM role chỉ chứa các hành động cần
-thiết đã nêu ở Section~\ref{sec:deployment}. Không tìm thấy khóa hay bí mật
-trong mã nguồn.
+Việc kiểm chứng yêu cầu bảo mật (NFR-03) được thực hiện bằng cách rà soát cấu hình hạ tầng và quét mã nguồn, ghi nhận các kết quả sau:
+\begin{itemize}
+    \item \textbf{Bảo mật truyền tải và thiết bị:} Toàn bộ kết nối MQTT sử dụng TLS với chứng chỉ X.509 riêng cho từng thing; IoT policy giới hạn quyền kết nối và publish đúng trên topic của thiết bị tương ứng.
+    \item \textbf{Phân quyền dịch vụ:} Các IAM role gắn với Lambda tuân thủ nguyên tắc \textit{least privilege}, chỉ chứa các quyền thực thi cần thiết như đã nêu ở Section~\ref{sec:deployment}.
+    \item \textbf{An toàn mã nguồn:} Quá trình quét repository không phát hiện khóa truy cập hay thông tin bí mật (\textit{secret}) bị lưu cứng; các tệp biến môi trường và chứng chỉ đều được loại trừ khỏi hệ thống quản lý phiên bản.
+\end{itemize}
 
 \subsubsection{Chi phí vận hành (NFR-04)}
 
@@ -201,17 +177,11 @@ Dashboard (API + Lambda query, 1 người xem) & 0,00008637 & 0,00008637 \\
 \label{tab:cost-estimate}
 \end{table}
 
-Tổng chi phí dưới 1 cent cho cả hai kịch bản, thấp hơn nhiều so với hạn mức
-ngân sách 5 USD đã cấu hình. Trong lần chạy 10 phút với 10 thiết bị, hệ thống
-xử lý 1.182 message IoT và 1.182 lượt gọi Lambda ingest, ghi 2.364 lượt
-DynamoDB cho readings/devices cùng 427 sự kiện bất thường; các con số này nằm
-trong hạn mức Free Tier của Lambda, CloudWatch Logs, alarm và dashboard.
-AWS Budgets gửi cảnh báo khi chi phí vượt ngưỡng. Việc hủy toàn bộ tài nguyên
-bằng \texttt{terraform destroy} được thực hiện ở bước dọn dẹp sau buổi demo.
+Như thể hiện ở bảng trên, tổng chi phí vận hành trong 5 phút đều dưới 1 cent cho cả hai kịch bản, thấp hơn rất nhiều so với ngưỡng ngân sách 5~USD đã thiết lập. Ngay cả trong phiên kiểm thử 10 phút với 10 thiết bị, hệ thống ghi nhận 1.182~message IoT, 1.182 lượt thực thi Lambda \texttt{ingest}, 2.364 lượt ghi DynamoDB cho hai bảng \texttt{readings} và \texttt{devices} cùng 427 sự kiện bất thường; toàn bộ mức tiêu thụ này đều nằm trọn trong hạn mức miễn phí (Free Tier) của Lambda, CloudWatch Logs, alarm và dashboard. Bên cạnh đó, cơ chế kiểm soát chi phí cũng được đảm bảo thông qua AWS Budgets (tự động gửi cảnh báo khi vượt ngưỡng) và quy trình thu hồi toàn bộ tài nguyên bằng lệnh \texttt{terraform destroy} sau khi kết thúc demo.
 
 \subsection{Đối chiếu tiêu chí nghiệm thu}
 
-\begin{longtable}{|p{0.13\linewidth}|p{0.68\linewidth}|p{0.13\linewidth}|}
+\begin{longtable}{|p{0.1\linewidth}|p{0.68\linewidth}|p{0.12\linewidth}|}
 \hline
 \textbf{Mã} & \textbf{Kết quả đo được} & \textbf{Trạng thái} \\
 \hline
