@@ -10,18 +10,18 @@ package:
 # Create the whole infrastructure on AWS; Lambda packaging runs first
 # .env is sourced and exported to Terraform as TF_VAR_* variables
 infra: env package
-	set -a; . ./.env; set +a; \
+	set -a; . <(sed 's/\r//g' .env); set +a; \
 	export TF_VAR_alert_email=$${ALERT_EMAIL:?Set ALERT_EMAIL in .env}; \
 	export TF_VAR_budget_limit_usd=$${BUDGET_LIMIT:-5}; \
-	export TF_VAR_aws_region=$${AWS_REGION:-ap-southeast-1}; \
+	export TF_VAR_aws_region=$${AWS_REGION:-ap-southeast-2}; \
 	cd iac && terraform init && terraform apply
 
 # Clean up the infrastructure after the demo
 destroy: env
-	set -a; . ./.env; set +a; \
+	set -a; . <(sed 's/\r//g' .env); set +a; \
 	export TF_VAR_alert_email=$${ALERT_EMAIL:?Set ALERT_EMAIL in .env}; \
 	export TF_VAR_budget_limit_usd=$${BUDGET_LIMIT:-5}; \
-	export TF_VAR_aws_region=$${AWS_REGION:-ap-southeast-1}; \
+	export TF_VAR_aws_region=$${AWS_REGION:-ap-southeast-2}; \
 	cd iac && terraform destroy
 
 # Offline training + F1 report
