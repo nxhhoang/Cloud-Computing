@@ -6,8 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] || { echo "ERROR: no .env found (cp .env.example .env then fill in API_BASE_URL)"; exit 1; }
-# shellcheck disable=SC1091
-set -a; . ./.env; set +a
+# Tolerate CRLF .env files written by Windows editors.
+# shellcheck disable=SC1090
+set -a; . <(sed 's/\r$//' .env); set +a
 
 : "${DASHBOARD_BUCKET:?DASHBOARD_BUCKET is required in .env (see the terraform output dashboard_url)}"
 : "${API_BASE_URL:?API_BASE_URL is required in .env (see the terraform output api_base_url)}"
@@ -23,6 +24,5 @@ EOF
 
 aws s3 sync "$stage" "s3://$DASHBOARD_BUCKET" --delete
 
-region="${AWS_REGION:-ap-southeast-1}"
-echo "Dashboard URL: http://$DASHBOARD_BUCKET.s3-website-$region.amazonaws.com/"
-echo "Tip: get the exact URL with: terraform -chdir=iac output dashboard_url"
+echo "Dashboard synced to s3://$DASHBOARD_BUCKET"
+echo "Open it via CloudFront: terraform -chdir=iac output dashboard_url"
