@@ -1,50 +1,49 @@
 \section{Lựa chọn công nghệ}
 
-Tiêu chí lựa chọn: (i) đáp ứng đầy đủ các yêu cầu chức năng với kiến trúc \textbf{serverless-first} -- không vận hành máy chủ, trả phí theo mức dùng; (ii) nằm trong AWS Free Tier hoặc ngân sách nhỏ; (iii) công cụ trưởng thành, tài liệu đầy đủ; (iv) toàn bộ hạ tầng khai báo được bằng IaC.
+Việc lựa chọn công nghệ cho hệ thống dựa trên bốn tiêu chí cốt lõi: (i) đáp ứng đầy đủ các yêu cầu chức năng theo định hướng kiến trúc \textbf{serverless-first} --- không phải vận hành máy chủ và thanh toán dựa trên mức sử dụng thực tế; (ii) tối ưu chi phí trong giới hạn AWS Free Tier hoặc ngân sách thấp; (iii) sử dụng các công cụ ổn định, trưởng thành với hệ thống tài liệu đầy đủ; và (iv) cho phép khai báo, quản lý toàn bộ hạ tầng dưới dạng mã nguồn (IaC).
 
 \renewcommand{\arraystretch}{1.5}
 
 \begin{longtable}{|p{\dimexpr0.2\linewidth-2\tabcolsep\relax}|p{\dimexpr0.19\linewidth-2\tabcolsep\relax}|p{\dimexpr0.37\linewidth-2\tabcolsep\relax}|p{\dimexpr0.2\linewidth-2\tabcolsep\relax}|}
 \hline
-\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do} & \textbf{Phương án thay thế} \\
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do lựa chọn} & \textbf{Phương án thay thế} \\
 \hline
 \endfirsthead
 \hline
-\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do} & \textbf{Phương án thay thế} \\
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do lựa chọn} & \textbf{Phương án thay thế} \\
 \hline
 \endhead
-Nền tảng cloud & AWS & Hệ sinh thái IoT + serverless + ML trưởng thành; Free Tier rộng; giới hạn chi phí dễ thiết lập & GCP, Azure \\
+Nền tảng đám mây & AWS & Hệ sinh thái IoT, serverless và học máy toàn diện; hạn mức Free Tier rộng; dễ dàng thiết lập cảnh báo và giới hạn ngân sách & GCP, Azure \\
 \hline
-Thu nhận dữ liệu & AWS IoT Core (MQTT) & Managed MQTT broker kèm registry, chứng chỉ X.509 và Rules Engine; tính phí theo message & Mosquitto trên EC2, Azure IoT Hub \\
+Thu nhận dữ liệu & AWS IoT Core (MQTT) & Dịch vụ MQTT broker quản lý hoàn toàn tích hợp định danh thiết bị (registry), chứng chỉ X.509 và Rules Engine; tính phí theo số lượng bản tin & Mosquitto trên EC2, Azure IoT Hub \\
 \hline
-Xử lý sự kiện & AWS Lambda & FaaS chạy theo event, tự scale, Free Tier 1 triệu request/tháng; đủ sức tải model scikit-learn & EC2 + service, ECS/Fargate \\
+Xử lý sự kiện & AWS Lambda & Kiến trúc FaaS thực thi theo sự kiện, tự động co giãn, miễn phí 1 triệu yêu cầu/tháng trong Free Tier; đủ tài nguyên để thực thi mô hình \texttt{scikit-learn} & EC2, ECS/Fargate \\
 \hline
-CSDL gần đây & Amazon DynamoDB (on-demand) & NoSQL key-value khớp mẫu truy cập (thiết bị + thời gian); độ trễ ms; không quản trị & RDS PostgreSQL, Timestream \\
+Cơ sở dữ liệu dữ liệu gần đây & Amazon DynamoDB (on-demand) & Cơ sở dữ liệu NoSQL key-value phù hợp với mẫu truy vấn theo thiết bị và thời gian; độ trễ ở mức mili-giây; không cần quản trị hạ tầng & Amazon RDS PostgreSQL, Amazon Timestream \\
 \hline
-Lưu trữ thô, mô hình & Amazon S3 & Object storage bền 11 số 9, giá rẻ, phục vụ cả data lake và lưu model & EBS, DynamoDB cho toàn bộ \\
+Lưu trữ dữ liệu thô và mô hình & Amazon S3 & Dịch vụ lưu trữ đối tượng có độ bền cao (99,999999999\%), chi phí thấp, đáp ứng đồng thời vai trò data lake và kho lưu trữ tệp mô hình & Amazon EBS, lưu toàn bộ trên DynamoDB \\
 \hline
-Cảnh báo & Amazon SNS & Pub/sub email managed, fan-out, tích hợp CloudWatch alarm & SES trực tiếp, email server tự dựng \\
+Hệ thống cảnh báo & Amazon SNS & Dịch vụ pub/sub gửi email quản lý hoàn toàn, hỗ trợ phân phối đa kênh (fan-out) và tích hợp trực tiếp với CloudWatch Alarm & Amazon SES trực tiếp, tự dựng máy chủ email \\
 \hline
-API & Amazon API Gateway & REST API managed, CORS, throttling, tích hợp Lambda proxy & Application Load Balancer + Lambda \\
+Cổng giao tiếp API & Amazon API Gateway & Dịch vụ REST API quản lý hoàn toàn, hỗ trợ sẵn CORS, giới hạn lưu lượng và tích hợp Lambda proxy & Application Load Balancer + Lambda \\
 \hline
-Dashboard & Web tĩnh (HTML/JS + Chart.js) trên S3, tùy chọn CloudFront & SPA tĩnh không cần server; chi phí gần bằng 0; HTTP API đã có sẵn & Amplify Hosting, EC2 + Nginx \\
+Giao diện Dashboard & Web tĩnh (HTML/JS + Chart.js) trên S3, tùy chọn CloudFront & Ứng dụng trang SPA tĩnh không cần máy chủ backend riêng; chi phí vận hành gần như bằng không; tận dụng trực tiếp các HTTP API sẵn có & AWS Amplify Hosting, EC2 + Nginx \\
 \hline
-Mô hình ML & scikit-learn Isolation Forest & Nhẹ, chạy được trong Lambda; semi-supervised không cần nhãn huấn luyện~\cite{liu2008isolation} & T\textsuperscript{2}+Q (PCA), Autoencoder, SageMaker \\
+Mô hình học máy & \texttt{scikit-learn} Isolation Forest & Kích thước gọn nhẹ, dễ dàng đóng gói vào Lambda; hoạt động theo cơ chế bán giám sát không cần nhãn bất thường khi huấn luyện~\cite{liu2008isolation} & T\textsuperscript{2}+Q (PCA), Autoencoder, Amazon SageMaker \\
 \hline
-IaC & Terraform & Declarative, file state quản lý hạ tầng, module hóa, provider AWS trưởng thành & AWS CDK, CloudFormation \\
+Quản lý hạ tầng (IaC) & Terraform & Khai báo hạ tầng theo hướng mô tả (declarative), quản lý trạng thái tập trung qua tệp \emph{state}, hỗ trợ module hóa và có AWS provider ổn định & AWS CDK, AWS CloudFormation \\
 \hline
-Simulator & Python + Eclipse Paho & Client MQTT chuẩn, dễ cấu hình TLS/chứng chỉ, cùng ngôn ngữ với phần còn lại của dự án & Node.js mqtt.js \\
+Trình giả lập (Simulator) & Python + Eclipse Paho & Thư viện MQTT client tiêu chuẩn, dễ dàng cấu hình bảo mật TLS/X.509, đồng bộ ngôn ngữ lập trình với toàn bộ dự án & Node.js (\texttt{mqtt.js}) \\
 \hline
-\caption{Tóm tắt lựa chọn công nghệ}
+\caption{Tóm tắt lựa chọn công nghệ của hệ thống}
 \end{longtable}
 
-\textbf{Nền tảng cloud.} Cả ba nền tảng lớn đều làm được phần cơ bản của đề tài, nhưng AWS khớp với luồng dữ liệu hơn cả: IoT Core là MQTT broker managed sẵn, và Rules Engine chuyển tiếp thẳng sang Lambda mà không cần thành phần trung gian. Free Tier của Lambda, DynamoDB, SNS và API Gateway cũng đủ cho quy mô demo. GCP từng có Cloud IoT Core nhưng đã ngừng cung cấp từ 2023, nên không còn dịch vụ nào thay thế trực tiếp. \medskip
+\textbf{Nền tảng đám mây.} Cả ba nhà cung cấp đám mây lớn đều có khả năng đáp ứng các yêu cầu cơ bản của đề tài, tuy nhiên AWS phù hợp nhất với luồng xử lý dữ liệu của hệ thống: dịch vụ AWS IoT Core đóng vai trò là một MQTT broker được quản lý hoàn toàn, kết hợp với Rules Engine cho phép định tuyến dữ liệu trực tiếp sang AWS Lambda mà không cần triển khai thêm thành phần trung gian. Bên cạnh đó, hạn mức Free Tier của Lambda, DynamoDB, SNS và API Gateway hoàn toàn đáp ứng tốt quy mô thử nghiệm của đồ án. Đối với GCP, dịch vụ Cloud IoT Core đã chính thức ngừng cung cấp từ năm 2023 nên không còn giải pháp thay thế trực tiếp tương đương. \medskip
 
-\textbf{Phát hiện bất thường.} Trên leaderboard outlier của SKAB, các mô hình deep learning (Conv-AE 0,78; LSTM-AE 0,74; MSCRED 0,36) và phương pháp thống kê truyền thống (MSET 0,78; T\textsuperscript{2}+Q dựa trên PCA 0,76)~\cite{hotelling1931} phần lớn có F1 cao hơn Isolation Forest ($\approx$0,29--0,40). Nhóm vẫn chọn \textbf{Isolation Forest} vì ba lý do. Thứ nhất, mô hình rất nhẹ, chỉ là một ensemble cây ngẫu nhiên nên đóng gói được vào Lambda cùng scikit-learn, trong khi Autoencoder hay MSCRED cần framework deep learning nặng và GPU để huấn luyện. Thứ hai, huấn luyện chỉ mất vài giây trên khoảng 25 nghìn dòng dữ liệu, nên hạ tầng serverless không cần máy training riêng. Thứ ba, đây là phương pháp semi-supervised một lớp, hợp với bối cảnh chỉ có dữ liệu bình thường để huấn luyện. 
+\textbf{Mô hình phát hiện bất thường.} Trên bảng xếp hạng (leaderboard) của bộ dữ liệu SKAB, các mô hình học sâu (như Conv-AE đạt F1 = 0,78; LSTM-AE đạt 0,74; MSCRED đạt 0,36) và các phương pháp thống kê truyền thống (như MSET đạt 0,78; T\textsuperscript{2}+Q dựa trên PCA đạt 0,76)~\cite{hotelling1931} nhìn chung có chỉ số F1 cao hơn so với Isolation Forest ($\approx$0,29--0,40). Tuy nhiên, nhóm vẫn quyết định lựa chọn \textbf{Isolation Forest} dựa trên ba cơ sở kỹ thuật sau. Thứ nhất, mô hình có cấu trúc rất gọn nhẹ dưới dạng tập hợp các cây ngẫu nhiên (ensemble), cho phép đóng gói trực tiếp vào môi trường thực thi của AWS Lambda cùng thư viện \texttt{scikit-learn}, trong khi các kiến trúc như Autoencoder hay MSCRED đòi hỏi thư viện học sâu cồng kềnh và tài nguyên GPU để huấn luyện. Thứ hai, thời gian huấn luyện mô hình chỉ mất vài giây trên tập dữ liệu khoảng 25 nghìn bản ghi, giúp duy trì kiến trúc serverless thuần túy mà không cần đầu tư máy chủ huấn luyện chuyên biệt. Thứ ba, đây là thuật toán bán giám sát một lớp (one-class semi-supervised), hoàn toàn tương thích với kịch bản thực tế khi chỉ có dữ liệu vận hành bình thường để huấn luyện.
 
-Để bù phần chênh lệch F1, hệ thống dùng \textbf{hybrid detection}: điểm số của mô hình được kết hợp với luật ngưỡng thống kê trên từng kênh. Các siêu tham số (\texttt{contamination}, \texttt{n\_estimators}) sẽ được tinh chỉnh, rồi so với baseline ngưỡng cố định trong FR-10. T\textsuperscript{2}+Q (PCA) được giữ làm phương án dự phòng vì cũng nhẹ và huấn luyện nhanh. Nếu Isolation Forest sau tinh chỉnh vẫn chưa đạt, nhóm sẽ chuyển sang phương án này. \medskip
+Nhằm khắc phục sự chênh lệch về độ chính xác F1, hệ thống áp dụng chiến lược \textbf{phát hiện kết hợp (hybrid detection)}: điểm bất thường từ mô hình học máy được kết hợp cùng các luật ngưỡng thống kê trên từng kênh cảm biến. Các siêu tham số của mô hình (\texttt{contamination}, \texttt{n\_estimators}) sẽ được tinh chỉnh và đối chiếu hiệu năng với phương pháp ngưỡng cố định baseline theo yêu cầu \texttt{FR-10}. Ngoài ra, phương pháp T\textsuperscript{2}+Q (PCA) được giữ lại làm phương án dự phòng nhờ đặc tính gọn nhẹ và tốc độ huấn luyện nhanh; trong trường hợp Isolation Forest sau tinh chỉnh vẫn chưa đạt kỳ vọng, nhóm sẽ chuyển sang triển khai phương án này. \medskip
 
-\textbf{Hạ tầng và dữ liệu.} Nhóm chọn Terraform thay vì AWS CDK vì ba lẽ. Một là muốn tách khai báo hạ tầng khỏi mã nguồn ứng dụng, vì CDK viết bằng ngôn ngữ lập trình nên dễ lẫn logic ứng dụng vào hạ tầng. Hai là file \emph{state} của Terraform cho biết chính xác tài nguyên nào đang tồn tại, nên \texttt{destroy} được sạch sau demo (NFR-04). Ba là có sẵn module cho các pattern serverless. CloudFormation cũng làm được, nhưng cú pháp JSON/YAML dài hơn HCL và không có công cụ xem trước thay đổi rõ như \texttt{terraform plan}.
+\textbf{Quản lý hạ tầng và lưu trữ dữ liệu.} Nhóm lựa chọn Terraform thay vì AWS CDK dựa trên ba lý do chính. Một là nhu cầu tách biệt rõ ràng phần khai báo hạ tầng khỏi mã nguồn nghiệp vụ, bởi việc sử dụng ngôn ngữ lập trình đa năng trong CDK dễ dẫn đến tình trạng pha trộn logic ứng dụng vào cấu hình hạ tầng. Hai là tệp trạng thái (\emph{state}) của Terraform lưu giữ ánh xạ chính xác các tài nguyên đang vận hành, đảm bảo quá trình thu hồi hạ tầng bằng lệnh \texttt{terraform destroy} diễn ra triệt để sau khi kết thúc demo (đáp ứng \texttt{NFR-04}). Ba là hệ sinh thái Terraform cung cấp sẵn nhiều module chuẩn hóa cho các mẫu kiến trúc serverless. Dù AWS CloudFormation cũng đáp ứng được yêu cầu IaC, cú pháp JSON/YAML của công cụ này khá dài dòng so với HCL và thiếu cơ chế trực quan hóa trước các thay đổi hạ tầng chi tiết như lệnh \texttt{terraform plan}.
 
-Với dữ liệu gần đây, nhóm dùng DynamoDB (on-demand) vì mẫu truy cập thuần key-value (partition key là thiết bị, sort key là thời điểm) và không cần join. RDS PostgreSQL hợp với dữ liệu quan hệ phức tạp hơn, nhưng phải trả tiền cho instance chạy liên tục, đi ngược hướng serverless-first. Amazon Timestream chuyên cho chuỗi thời gian nhưng không nằm trong Free Tier. Dữ liệu thô được lưu trên S3 vì giá rẻ và bền, đồng thời giữ nguyên vẹn để huấn luyện lại sau này.
-
+Đối với tầng lưu trữ dữ liệu gần đây, nhóm sử dụng Amazon DynamoDB (chế độ on-demand) do mẫu truy vấn của hệ thống thuần túy theo mô hình key-value (với partition key là mã thiết bị và sort key là dấu thời gian) và không phát sinh các phép kết nối bảng phức tạp. Trong khi đó, Amazon RDS PostgreSQL tuy phù hợp với dữ liệu quan hệ nhưng đòi hỏi duy trì máy chủ cơ sở dữ liệu chạy liên tục, đi ngược lại định hướng serverless-first; còn dịch vụ chuyên dụng cho chuỗi thời gian như Amazon Timestream lại không nằm trong danh mục Free Tier. Song song đó, toàn bộ dữ liệu thô được lưu trữ trên Amazon S3 nhờ chi phí thấp, độ bền cao và khả năng bảo toàn nguyên vẹn dữ liệu để phục vụ việc tái huấn luyện mô hình trong tương lai.
