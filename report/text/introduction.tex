@@ -2,35 +2,35 @@
 
 \subsection{Bối cảnh}
 
-Hệ thống vạn vật kết nối Internet (\gls{iot}) ngày càng phổ biến: các cảm biến rung động, dòng điện, áp suất, nhiệt độ được gắn trên máy móc và liên tục tạo ra các chuỗi thời gian đa biến. Một trong những bài toán trung tâm của giám sát tình trạng thiết bị là \textbf{phát hiện bất thường (anomaly detection)}: nhận diện sớm các điểm dữ liệu lệch khỏi chế độ vận hành bình thường để cảnh báo kịp thời trước khi hư hỏng lan rộng, ví dụ bơm nước bị mất cân bằng rotor, rò rỉ chất lỏng hay hiện tượng cavitation. \medskip
+Các hệ thống IoT công nghiệp ngày càng phổ biến, trong đó các cảm biến rung động, dòng điện, áp suất và nhiệt độ được gắn trực tiếp lên máy móc để liên tục thu thập dữ liệu chuỗi thời gian đa biến. Một trong những bài toán cốt lõi của giám sát tình trạng thiết bị là \textbf{phát hiện bất thường}: nhận diện sớm các điểm dữ liệu sai lệch so với trạng thái vận hành bình thường nhằm cảnh báo kịp thời trước khi sự cố lan rộng (chẳng hạn như bơm nước bị mất cân bằng rotor, rò rỉ chất lỏng hay hiện tượng xâm thực -- cavitation). \medskip
 
-Triển khai một hệ thống giám sát kiểu này theo cách truyền thống đòi hỏi máy chủ luôn trực tuyến, tự vận hành message broker, cơ sở dữ liệu và dịch vụ cảnh báo -- chi phí và khối lượng công việc vận hành lớn trong khi tải hệ thống lại không đồng đều. \textbf{Mô hình serverless trên cloud computing} cho phép chuyển gánh nặng vận hành sang nhà cung cấp: các dịch vụ được quản lý hoàn toàn, tự co giãn theo mức dùng và tính phí theo lượng tài nguyên thực tiêu thụ. Với một đề tài mang tính học tập và demo, đây là mô hình phù hợp để xây dựng trọn vẹn một pipeline xử lý dữ liệu cảm biến mà không cần phần cứng thật. \medskip
+Việc triển khai hệ thống giám sát theo kiến trúc truyền thống đòi hỏi duy trì máy chủ hoạt động liên tục, đồng thời phải tự cấu hình và vận hành message broker, cơ sở dữ liệu cũng như dịch vụ cảnh báo. Cách tiếp cận này làm phát sinh chi phí và gánh nặng bảo trì lớn, trong khi lưu lượng dữ liệu thực tế thường không đồng đều. Ngược lại, \textbf{kiến trúc serverless trên nền tảng điện toán đám mây} cho phép chuyển giao toàn bộ việc quản lý hạ tầng cho nhà cung cấp dịch vụ: các thành phần được quản lý hoàn toàn, tự động mở rộng theo tải và chỉ tính phí dựa trên tài nguyên thực tế sử dụng. Đối với một đồ án mang tính nghiên cứu và thử nghiệm, đây là giải pháp tối ưu để xây dựng trọn vẹn một pipeline xử lý dữ liệu cảm biến mà không cần đầu tư phần cứng vật lý. \medskip
 
-Để thay thế thiết bị vật lý, dự án sử dụng bộ dữ liệu công khai \textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab} -- dữ liệu cảm biến đa biến từ testbed bơm nước tuần hoàn có kèm nhãn bất thường. Một chương trình giả lập phát lại dữ liệu này qua giao thức MQTT như thể đó là các thiết bị thật, tạo đầu vào cho toàn bộ pipeline trên AWS.
+Để thay thế phần cứng vật lý, đề tài sử dụng bộ dữ liệu công khai \textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab} -- tập dữ liệu chuỗi thời gian đa biến thu thập từ hệ thống thử nghiệm (testbed) bơm nước tuần hoàn có gán nhãn bất thường. Một chương trình giả lập sẽ phát lại dữ liệu này thông qua giao thức MQTT để mô phỏng luồng dữ liệu từ các cảm biến thực tế, đóng vai trò là nguồn đầu vào cho toàn bộ pipeline xử lý trên AWS.
 
 \subsection{Mục tiêu của đề tài}
 
-Mục tiêu chung là xây dựng một \textbf{hệ thống phát hiện bất thường dữ liệu cảm biến hoàn toàn trên AWS theo kiến trúc serverless}: nhận dữ liệu từ thiết bị (giả lập), chấm điểm bất thường bằng mô hình học máy đã huấn luyện, lưu trữ, gửi cảnh báo và hiển thị kết quả trên dashboard web. Các mục tiêu cụ thể:
+Mục tiêu chung của đề tài là xây dựng một \textbf{hệ thống phát hiện bất thường dữ liệu cảm biến hoàn toàn trên AWS theo kiến trúc serverless}: tiếp nhận dữ liệu từ các thiết bị giả lập, chấm điểm bất thường bằng mô hình học máy đã huấn luyện, lưu trữ, cảnh báo và trực quan hóa trên dashboard web. Các mục tiêu cụ thể bao gồm:
 
 \begin{itemize}
-    \item \textbf{Thu nhận dữ liệu:} nhận reading đa biến (8 kênh) từ nhiều thiết bị ảo qua MQTT với bảo mật TLS và chứng chỉ X.509.
-    \item \textbf{Phát hiện bất thường:} kiểm tra định dạng, chấm điểm từng reading bằng mô hình học máy (Isolation Forest) kết hợp luật ngưỡng, gán nhãn normal/anomaly.
-    \item \textbf{Lưu trữ:} dữ liệu gần đây và sự kiện bất thường trong DynamoDB; dữ liệu thô và mô hình trong S3.
-    \item \textbf{Cảnh báo:} gửi email qua SNS khi phát hiện bất thường, kèm thiết bị, thời điểm và điểm số.
-    \item \textbf{Dashboard:} REST API (API Gateway + Lambda) và giao diện web tĩnh hiển thị biểu đồ theo thời gian, đánh dấu điểm bất thường và trạng thái từng thiết bị.
-    \item \textbf{Vận hành:} hạ tầng được khai báo bằng Infrastructure as Code (Terraform), triển khai và xóa sạch bằng một lệnh; chi phí nằm trong AWS Free Tier với budget alert.
+    \item \textbf{Thu nhận dữ liệu:} Tiếp nhận các bản ghi cảm biến đa biến (8 kênh) từ nhiều thiết bị ảo qua giao thức MQTT với lớp bảo mật TLS và chứng chỉ X.509.
+    \item \textbf{Phát hiện bất thường:} Xác thực định dạng dữ liệu, chấm điểm từng bản ghi bằng mô hình Isolation Forest kết hợp luật ngưỡng để gán nhãn bình thường hoặc bất thường.
+    \item \textbf{Lưu trữ:} Lưu dữ liệu gần đây và lịch sử sự kiện bất thường trong DynamoDB; lưu trữ dữ liệu thô và mô hình học máy trên Amazon S3.
+    \item \textbf{Cảnh báo:} Tự động gửi email qua Amazon SNS khi ghi nhận bất thường, đính kèm thông tin thiết bị, thời điểm và điểm số đánh giá.
+    \item \textbf{Dashboard:} Xây dựng REST API (API Gateway + Lambda) và giao diện web tĩnh để hiển thị đồ thị theo thời gian, đánh dấu các điểm bất thường và giám sát trạng thái từng thiết bị.
+    \item \textbf{Vận hành:} Khai báo toàn bộ hạ tầng bằng Infrastructure as Code để triển khai và dọn dẹp nhanh chóng bằng một lệnh; duy trì chi phí trong ngưỡng AWS Free Tier kèm theo cảnh báo ngân sách.
 \end{itemize}
 
 \subsection{Phạm vi của đề tài}
 
 \begin{itemize}
-    \item \textbf{Trong phạm vi:} pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- dashboard như trên; simulator phát lại dataset SKAB với ít nhất 3 thiết bị ảo; huấn luyện mô hình offline và đánh giá bằng precision, recall, F1 so với baseline ngưỡng cố định; dự báo ngắn hạn cho một metric; toàn bộ hạ tầng tạo/xóa được bằng IaC.
-    \item \textbf{Ngoài phạm vi:} thiết bị IoT thật, đăng nhập và phân quyền người dùng cuối (Cognito), quản lý thiết bị qua giao diện, cấu hình ngưỡng động, CI/CD, WebSocket thời gian thực, triển khai production với tên miền riêng.
+    \item \textbf{Trong phạm vi:} Hoàn thiện pipeline thu nhận -- xử lý -- lưu trữ -- cảnh báo -- trực quan hóa trên dashboard; xây dựng simulator phát lại bộ dữ liệu SKAB với ít nhất 3 thiết bị ảo; huấn luyện mô hình offline và đánh giá bằng các độ đo Precision, Recall, F1-score so với mô hình baseline; dự báo ngắn hạn cho một chỉ số cảm biến; quản lý khởi tạo và xóa toàn bộ hạ tầng bằng IaC.
+    \item \textbf{Ngoài phạm vi:} Tích hợp thiết bị IoT vật lý, xác thực và phân quyền người dùng cuối, quản lý thiết bị qua giao diện web, điều chỉnh ngưỡng cảnh báo động, quy trình CI/CD, kết nối WebSocket thời gian thực và triển khai production với tên miền riêng.
 \end{itemize}
 
 \subsection{Cấu trúc báo cáo}
 
-Báo cáo gồm 9 phần chính: (1) Giới thiệu; (2) Tổng quan dự án và bộ dữ liệu SKAB, bao gồm chiến lược huấn luyện -- đánh giá; (3) Yêu cầu chức năng kèm use case; (4) Yêu cầu phi chức năng; (5)~Lựa chọn công nghệ kèm lý do và phương án thay thế; (6) Kiến trúc hệ thống với các sơ đồ thành phần, triển khai, dữ liệu, sequence diagram và đặc tả REST API; (7) Triển khai và giao diện người dùng; (8) Thực nghiệm và đánh giá hệ thống; (9) Kết luận.
+Phần còn lại của báo cáo được trình bày qua 9 phần chính: \textbf{(1) Giới thiệu} nêu bối cảnh, mục tiêu và phạm vi đề tài; \textbf{(2) Tổng quan dự án và bộ dữ liệu SKAB} phân tích luồng hệ thống, dữ liệu và chiến lược huấn luyện -- đánh giá; \textbf{(3) Yêu cầu chức năng} và \textbf{(4) Yêu cầu phi chức năng} đặc tả chi tiết các tiêu chuẩn kỹ thuật; \textbf{(5) Lựa chọn công nghệ} lập luận việc chọn dịch vụ kèm phương án thay thế; \textbf{(6) Kiến trúc hệ thống} mô tả các góc nhìn kiến trúc, sơ đồ tuần tự và đặc tả REST API; \textbf{(7) Triển khai và giao diện người dùng} trình bày quy trình dựng hạ tầng IaC cùng giao diện trực quan; \textbf{(8) Thực nghiệm và đánh giá} kiểm chứng hiệu năng mô hình lẫn hệ thống; và cuối cùng là \textbf{(9) Kết luận}.
 
 \subsection{Link GitHub đến source code}
 Link: \url{https://github.com/nxhhoang/Cloud-Computing}.
