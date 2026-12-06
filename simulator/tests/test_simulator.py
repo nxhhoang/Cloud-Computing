@@ -14,6 +14,7 @@ from simulator import (
     build_reading_payload,
     find_cert_file,
     load_config,
+    load_env_defaults,
     resolve_data_path,
     run_device_simulator,
 )
@@ -121,6 +122,26 @@ def test_find_cert_file_accepts_console_download_names(tmp_path):
 def test_find_cert_file_missing(tmp_path):
     with pytest.raises(FileNotFoundError):
         find_cert_file(tmp_path, "key")
+
+
+def test_load_env_defaults_sets_only_missing_values(tmp_path, monkeypatch):
+    import os
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "IOT_ENDPOINT=abc123-ats.iot.ap-southeast-1.amazonaws.com\n"
+        "AWS_REGION=ap-southeast-1\n"
+        "# comment\n"
+        "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("IOT_ENDPOINT", raising=False)
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+
+    load_env_defaults(env_file)
+
+    assert os.environ["IOT_ENDPOINT"] == "abc123-ats.iot.ap-southeast-1.amazonaws.com"
+    assert os.environ["AWS_REGION"] == "us-east-1"  # existing wins
 
 
 def test_dry_run_loop_publishes_and_stops(tmp_path):
