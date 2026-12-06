@@ -202,6 +202,88 @@ resource "aws_lambda_function" "query" {
   depends_on = [aws_iam_role_policy_attachment.query_logs]
 }
 
+# ---------------------------------------------------------------- Monitoring
+
+data "aws_region" "current" {}
+
+# Lambda creates this log group implicitly on first invocation; managing it
+# here lets the metric filter below reference it and sets retention.
+resource "aws_cloudwatch_log_group" "ingest" {
+  name              = "/aws/lambda/${aws_lambda_function.ingest.function_name}"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_metric_filter" "invalid_reading" {
+  name           = "ingest-invalid-reading"
+  log_group_name = aws_cloudwatch_log_group.ingest.name
+  pattern        = "\"Invalid reading\""
+
+  metric_transformation {
+    name          = "InvalidReadings"
+    namespace     = "SKAB/Ingest"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "invalid_reading" {
+  alarm_name          = "ingest-invalid-readings"
+  alarm_description   = "More than 5 invalid readings in 5 minutes"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "InvalidReadings"
+  namespace           = "SKAB/Ingest"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 5
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+}
+
+resource "aws_cloudwatch_dashboard" "overview" {
+  dashboard_name = "skab-anomaly-overview"
+
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Lambda invocations and errors"
+          region = data.aws_region.current.name
+          stat   = "Sum"
+          period = 300
+          metrics = [
+            ["AWS/Lambda", "Invocations", "FunctionName", "ingest"],
+            [".", "Errors", ".", "."],
+            ["AWS/Lambda", "Invocations", "FunctionName", "query"],
+            [".", "Errors", ".", "."],
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Invalid readings"
+          region = data.aws_region.current.name
+          stat   = "Sum"
+          period = 300
+          metrics = [
+            ["SKAB/Ingest", "InvalidReadings"],
+          ]
+        }
+      },
+    ]
+  })
+}
+
 # ---------------------------------------------------------------- Variables / Outputs
 
 variable "table_readings" {

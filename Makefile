@@ -1,4 +1,4 @@
-.PHONY: env package infra destroy train upload-model deploy simulate logs test clean
+.PHONY: env package infra destroy train upload-model deploy simulate logs test verify-throughput clean
 
 env:
 	@test -f .env || cp .env.example .env
@@ -28,8 +28,10 @@ deploy:
 	./scripts/deploy_dashboard.sh
 
 # Run the virtual devices replaying the dataset
+# DEVICES: comma-separated ids (default all), SIM_DURATION: seconds (0 = forever)
+SIM_DURATION ?= 0
 simulate:
-	cd simulator && python simulator.py --config devices.yaml
+	cd simulator && python simulator.py --config devices.yaml --duration $(SIM_DURATION) $(if $(DEVICES),--devices $(DEVICES),)
 
 # Tail the ingest function logs via CloudWatch
 logs:
@@ -41,6 +43,12 @@ test:
 	cd lambdas/query && pytest
 	cd training && pytest
 	cd simulator && pytest
+
+# Verify NFR-02 throughput against the deployed pipeline (needs IOT_ENDPOINT)
+DURATION ?= 600
+DEVICES ?=
+verify-throughput:
+	python scripts/verify_throughput.py --duration $(DURATION) $(if $(DEVICES),--devices $(DEVICES),)
 
 # Remove local artifacts
 clean:

@@ -104,6 +104,37 @@ resource "local_file" "ca" {
   filename = "${path.module}/../../../simulator/certs/${each.key}/AmazonRootCA1.pem"
 }
 
+# ---------------------------------------------------------------- CloudWatch logging
+
+resource "aws_iam_role" "iot_logging" {
+  name = "skab-iot-logging-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "iot.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "iot_logging" {
+  role       = aws_iam_role.iot_logging.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSIoTLogging"
+}
+
+resource "aws_iot_logging_options" "this" {
+  default_log_level = "WARN"
+  role_arn          = aws_iam_role.iot_logging.arn
+
+  depends_on = [aws_iam_role_policy_attachment.iot_logging]
+}
+
 # ---------------------------------------------------------------- Data sources
 
 data "aws_region" "current" {}

@@ -98,25 +98,39 @@ def load_config(path: str) -> dict:
         return yaml.safe_load(f)
 
 
-def resolve_data_path(file_rel: str) -> Path:
-    """Locate a SKAB CSV by trying the repo's standard data locations.
+def load_env_defaults(path: Path) -> None:
+    """Load KEY=VALUE pairs from a .env file into os.environ when unset.
+
+    Existing environment variables win, so CI or a shell export always takes
+    precedence over the file.
 
     Parameters
     ----------
-    file_rel : str
-        Path relative to data/SKAB, e.g. ``valve1/0.csv``.
-
-    Returns
-    -------
-    Path
-        Absolute path of an existing file.
-
-    Raises
-    ------
-    FileNotFoundError
-        When no candidate location contains the file.
+    path : Path
+        The .env file; a missing file is ignored.
 
     """
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+def select_devices(devices: dict, selector: str) -> dict:
+    if not selector or selector.strip().lower() == "all":
+        return dict(devices)
+    wanted = [item.strip() for item in selector.split(",") if item.strip()]
+    unknown = [device_id for device_id in wanted if device_id not in devices]
+    if unknown:
+        raise KeyError(f"Unknown device ids: {unknown}")
+    return {device_id: devices[device_id] for device_id in wanted}
+
+
+def resolve_data_path(file_rel: str) -> Path:
     candidates = [
         Path(file_rel),
         Path("data/SKAB") / file_rel,
@@ -374,6 +388,9 @@ def run_device_simulator(
 
 
 def main() -> None:
+    # Pick up IOT_ENDPOINT / AWS_REGION from the repo's .env if not exported
+    load_env_defaults(Path(__file__).resolve().parent.parent / ".env")
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="devices.yaml", help="Path to devices.yaml")
     parser.add_argument(
@@ -392,11 +409,30 @@ def main() -> None:
         action="store_true",
         help="Omit the sent_at timestamp from readings (latency measurement aid)",
     )
+    parser.add_argument(
+        "--devices",
+        default="",
+        help="Comma-separated device ids to run (default: all in config)",
+    )
+    parser.add_argument(
+        "--duration",
+        type=int,
+        default=0,
+        help="Stop automatically after N seconds (default: 0 = run forever)",
+    )
     args = parser.parse_args()
+
+    if args.duration < 0:
+        parser.error("--duration must be >= 0")
 
     config = load_config(args.config)
     devices = config.get("devices", {})
     defaults = config.get("defaults", {})
+
+    try:
+        devices = select_devices(devices, args.devices)
+    except KeyError as exc:
+        parser.error(str(exc))
 
     if not args.dry_run and not args.endpoint:
         logger.error(
@@ -435,15 +471,20 @@ def main() -> None:
         threads.append(t)
         t.start()
 
+    started_at = time.monotonic()
     try:
         while True:
+            if args.duration > 0 and time.monotonic() - started_at >= args.duration:
+                logger.info("Duration of %ds reached, stopping...", args.duration)
+                break
             time.sleep(1)
     except KeyboardInterrupt:
         logger.info("Stop signal received (Ctrl+C), shutting down devices...")
-        stop_event.set()
-        for t in threads:
-            t.join(timeout=2)
-        logger.info("Simulator stopped safely.")
+
+    stop_event.set()
+    for t in threads:
+        t.join(timeout=2)
+    logger.info("Simulator stopped safely.")
 
 
 if __name__ == "__main__":
