@@ -1,6 +1,6 @@
 \section{Yêu cầu phi chức năng}
 
-Các yêu cầu phi chức năng được cụ thể hóa thành các chỉ tiêu đo lường được kèm theo phương pháp kiểm chứng tương ứng trên hạ tầng triển khai.
+Các yêu cầu phi chức năng được cụ thể hóa thành các chỉ tiêu có thể đo lường được, đi kèm phương pháp kiểm chứng tương ứng trên môi trường hạ tầng triển khai thực tế.
 
 \begingroup
 \small
@@ -18,44 +18,44 @@ Các yêu cầu phi chức năng được cụ thể hóa thành các chỉ tiê
 \subsection{Hiệu năng}
 
 \begin{nfrtable}
-\texttt{NFR-01} & Độ trễ end-to-end thấp. & Từ lúc simulator publish reading đến khi kết quả bất thường hiển thị trên dashboard không quá 10 giây (mục tiêu). & Chèn \texttt{sent\_at} vào reading; đo chênh lệch với thời điểm hiển thị trên dashboard, lấy trung vị trên 100 reading. \\
+\texttt{NFR-01} & Độ trễ xử lý đầu cuối (end-to-end) thấp. & Tổng thời gian từ lúc trình giả lập gửi bản tin cảm biến đến khi kết quả bất thường hiển thị trên dashboard không vượt quá 10 giây (mục tiêu thiết kế). & Chèn dấu thời gian \texttt{sent\_at} vào bản tin đầu vào; đo độ chênh lệch so với thời điểm hiển thị trên dashboard và lấy giá trị trung vị qua 100 bản ghi. \\
 \hline
-\texttt{NFR-02} & Thông lượng giả lập tối thiểu. & Xử lý ít nhất 10 thiết bị ảo, mỗi thiết bị 1 reading mỗi 5 giây (2 reading/giây), không mất dữ liệu; thiết bị thừa dùng lại file SKAB với độ lệch thời gian khác nhau. & Chạy 10 simulator song song trong 10 phút; đối chiếu số reading trong DynamoDB với số dòng đã phát. \\
+\texttt{NFR-02} & Thông lượng giả lập tối thiểu. & Hệ thống xử lý ổn định tối thiểu 10 thiết bị ảo hoạt động đồng thời với tần suất 1 bản ghi mỗi 5 giây/thiết bị (tương đương 2 bản ghi/giây) mà không mất mát dữ liệu; các thiết bị bổ sung sử dụng lại các tệp SKAB với độ lệch pha thời gian khác nhau. & Vận hành đồng thời 10 tiến trình giả lập trong 10 phút; đối chiếu tổng số bản ghi lưu trữ trong DynamoDB với số lượng bản tin đã phát đi. \\
 \hline
 \end{nfrtable}
 
 \subsection{Bảo mật}
 
 \begin{nfrtable}
-\texttt{NFR-03} & Bảo mật truyền dữ liệu và quyền truy cập. & Kết nối MQTT dùng TLS và chứng chỉ thiết bị X.509; IAM theo nguyên tắc least privilege (Lambda role chỉ có quyền PutItem/Query DynamoDB, Publish SNS, GetObject S3 model); không đưa khóa hay bí mật vào mã nguồn. & Rà soát IoT policy theo từng thing; kiểm tra trust policy và policy JSON của từng role; quét secret trong mã nguồn. \\
+\texttt{NFR-03} & Bảo mật truyền tải dữ liệu và kiểm soát truy cập. & Kết nối MQTT được mã hóa bằng TLS và xác thực qua chứng chỉ thiết bị X.509; phân quyền IAM tuân thủ nguyên tắc đặc quyền tối thiểu (least privilege --- vai trò của Lambda chỉ được cấp quyền \texttt{PutItem}/\texttt{Query} trên DynamoDB, \texttt{Publish} trên SNS và \texttt{GetObject} trên S3 bucket mô hình); tuyệt đối không lưu khóa bí mật trong mã nguồn. & Rà soát chính sách (IoT policy) gắn với từng thiết bị; kiểm tra cấu hình trust policy và tệp chính sách JSON của từng IAM role; quét tự động để phát hiện khóa bí mật bị lộ trong kho mã nguồn. \\
 \hline
 \end{nfrtable}
 
 \subsection{Chi phí}
 
 \begin{nfrtable}
-\texttt{NFR-04} & Chi phí nằm trong ngân sách nhỏ. & Ưu tiên dịch vụ serverless tính theo mức dùng trong AWS Free Tier; có budget alert qua SNS khi chi phí vượt ngưỡng; toàn bộ tài nguyên dọn được sau demo. & Thiết lập AWS Budgets với ngưỡng cảnh báo; \texttt{terraform destroy} và kiểm tra Billing console còn bucket/tài nguyên nào sót. \\
+\texttt{NFR-04} & Tối ưu chi phí vận hành trong ngân sách nhỏ. & Ưu tiên sử dụng các dịch vụ serverless tính phí theo mức tiêu thụ thực tế nằm trong giới hạn AWS Free Tier; thiết lập cảnh báo ngân sách qua SNS khi chi phí vượt ngưỡng; thu hồi toàn bộ tài nguyên sau khi kết thúc demo. & Cấu hình AWS Budgets với ngưỡng cảnh báo cụ thể; thực thi lệnh \texttt{terraform destroy} và kiểm tra trên AWS Billing Console để đảm bảo không còn tồn đọng S3 bucket hay tài nguyên phát sinh phí. \\
 \hline
 \end{nfrtable}
 
-\subsection{Quan sát và giám sát}
+\subsection{Khả năng quan sát và giám sát}
 
 \begin{nfrtable}
-\texttt{NFR-05} & Log và metric xem được tập trung. & Log của Lambda (reading sai định dạng, lỗi AWS SDK) và IoT Core (lỗi kết nối, vi phạm policy) xem được trên CloudWatch; có dashboard tổng quan và alarm khi lỗi tăng bất thường. & Logs Insights truy vấn log group của từng hàm; tạo metric filter cho \texttt{invalid reading}; kiểm tra alarm chuyển trạng thái ALARM. \\
+\texttt{NFR-05} & Tập trung hóa nhật ký (log) và chỉ số giám sát. & Nhật ký hoạt động của Lambda (bản ghi sai định dạng, lỗi gọi AWS SDK) và IoT Core (lỗi kết nối, vi phạm chính sách) được thu thập tập trung trên CloudWatch; thiết lập bảng theo dõi tổng quan cùng cảnh báo khi tỷ lệ lỗi tăng bất thường. & Sử dụng CloudWatch Logs Insights để truy vấn log group của từng hàm Lambda; tạo bộ lọc chỉ số cho sự kiện \texttt{invalid reading} và kiểm tra khả năng kích hoạt trạng thái \texttt{ALARM}. \\
 \hline
 \end{nfrtable}
 
 \subsection{Khả năng bảo trì}
 
 \begin{nfrtable}
-\texttt{NFR-06} & Dự án vận hành được lại từ đầu. & Mã nguồn kèm tài liệu hướng dẫn triển khai hạ tầng (terraform), chạy simulator và huấn luyện mô hình; các bước lặp lại được, không thao tác thủ công trên console. & Thực hiện lại toàn bộ theo tài liệu hướng dẫn trên một AWS account sạch. \\
+\texttt{NFR-06} & Khả năng tái lập và vận hành lại toàn bộ hệ thống từ đầu. & Kho mã nguồn đi kèm tài liệu hướng dẫn đầy đủ quy trình triển khai hạ tầng bằng Terraform, vận hành trình giả lập và huấn luyện mô hình; toàn bộ quy trình có tính lặp lại cao, không phụ thuộc thao tác thủ công trên giao diện web console. & Thực hiện triển khai lại toàn bộ hệ thống từ đầu dựa theo tài liệu hướng dẫn trên một tài khoản AWS mới hoàn toàn. \\
 \hline
 \end{nfrtable}
 
 \subsection{Độ tin cậy}
 
 \begin{nfrtable}
-\texttt{NFR-07} & Lỗi của một reading không ảnh hưởng các reading khác. & Reading sai định dạng được ghi log, lưu riêng (quarantine) và bị bỏ qua; lời gọi hàm lỗi được retry/isolate, không làm dừng pipeline. & Chèn 5\% reading lỗi định dạng vào simulator; xác nhận các reading hợp lệ vẫn được xử lý và hiển thị. \\
+\texttt{NFR-07} & Cô lập lỗi giữa các bản ghi dữ liệu. & Các bản ghi sai định dạng được ghi nhận nhật ký, chuyển vào vùng cách ly (\texttt{quarantine}) trên S3 và bỏ qua mà không làm gián đoạn luồng xử lý; các lời gọi dịch vụ gặp lỗi được tự động thử lại hoặc cô lập, đảm bảo pipeline hoạt động liên tục. & Chủ động chèn 5\% bản ghi sai định dạng vào luồng dữ liệu của trình giả lập; xác nhận các bản ghi hợp lệ còn lại vẫn được xử lý và hiển thị chính xác trên dashboard. \\
 \hline
 \end{nfrtable}
 

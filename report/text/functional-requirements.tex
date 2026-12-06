@@ -36,7 +36,7 @@ Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-12}
 \hline
 \texttt{FR-09} & Dashboard hiển thị biểu đồ theo thời gian, đánh dấu điểm bất thường, danh sách bất thường gần đây và trạng thái từng thiết bị. \\
 \hline
-\texttt{FR-10} & Script huấn luyện offline tạo mô hình từ dataset, lưu vào S3 và báo cáo precision, recall, F1 (nhãn lấy từ cột anomaly của SKAB; huấn luyện trên anomaly-free và đoạn đầu chưa có bất thường, đánh giá trên phần còn lại) so với baseline ngưỡng cố định. \\
+\texttt{FR-10} & Script huấn luyện offline tạo mô hình từ dataset, lưu vào S3 và báo cáo precision, recall, F1 (nhãn lấy từ cột anomaly của SKAB; huấn luyện trên anomaly-free và đoạn đầu chưa có bất thường, đánh giá trên phần còn lại) so với baseline dùng ngưỡng cố định. \\
 \hline
 \texttt{FR-11} & Toàn bộ hạ tầng triển khai và xóa được bằng IaC. \\
 \hline
@@ -56,7 +56,7 @@ Yêu cầu chức năng được đánh mã \texttt{FR-01} đến \texttt{FR-12}
   \label{fig:uc-overall}
 \end{figure}
 
-Khác với các hệ thống ứng dụng chia theo nhiều trụ cột chức năng (pillar) -- vốn thường tách nhiều use-case diagram riêng cho từng trụ cột -- hệ thống này là một \textbf{pipeline hướng dịch vụ theo luồng dữ liệu}: các use case liên kết chuỗi với nhau (thu nhận $\rightarrow$ xử lý $\rightarrow$ lưu trữ $\rightarrow$ cảnh báo) thay vì nhóm độc lập theo tính năng. Vì vậy báo cáo chỉ dùng một use-case diagram tổng quát, phân nhóm theo phân hệ của pipeline, kèm các đặc tả use case trọng yếu; không cần sơ đồ use case riêng cho từng ``pillar''.
+Do hệ thống được thiết kế theo mô hình \textbf{pipeline hướng dịch vụ theo luồng dữ liệu}, các use case có sự liên kết chặt chẽ theo trình tự xử lý nối tiếp (thu nhận $\rightarrow$ phân tích $\rightarrow$ lưu trữ $\rightarrow$ cảnh báo) thay vì tách thành các phân hệ chức năng độc lập. Vì vậy, báo cáo trình bày một sơ đồ use-case tổng quát duy nhất, trong đó các chức năng được phân nhóm trực tiếp theo từng giai đoạn của pipeline và luồng vận hành, đi kèm bảng đặc tả chi tiết cho các use case trọng yếu.
 
 \subsection{Đặc tả các use case trọng yếu}
 
@@ -67,26 +67,27 @@ Khác với các hệ thống ứng dụng chia theo nhiều trụ cột chức 
 
 \begin{longtable}{|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.775\linewidth-2\tabcolsep\relax}|}
 \hline
-\textbf{Tên use case} & Phát reading từ thiết bị ảo \\
+\textbf{Tên use case} & Giả lập phát dữ liệu cảm biến từ thiết bị ảo \\
 \hline
-\textbf{Actor} & Simulator (thay mặt thiết bị) \\
+\textbf{Actor} & Trình giả lập (Simulator -- đại diện cho thiết bị IoT) \\
 \hline
-\textbf{Mô tả} & Simulator đọc file CSV của SKAB theo trình tự thời gian, đóng gói thành reading JSON và publish lên topic MQTT của thiết bị. \\
+\textbf{Mô tả} & Trình giả lập đọc tuần tự các bản ghi từ tệp CSV của bộ dữ liệu SKAB theo trình tự thời gian, đóng gói thành bản tin JSON và gửi lên topic MQTT tương ứng của từng thiết bị. \\
 \hline
 \textbf{Luồng chính} &
-1. Simulator nạp file CSV được gán cho thiết bị (ví dụ \texttt{dev-01}). \par
-2. Đọc từng dòng, chuẩn hóa timestamp và 8 kênh cảm biến. \par
-3. Đóng gói reading JSON (\texttt{device\_id}, \texttt{ts}, \texttt{metrics}). \par
-4. Publish lên topic \texttt{device/\{id\}/reading} qua MQTT với TLS và chứng chỉ X.509. \par
-5. Chờ đến mốc thời gian của dòng kế tiếp (chu kỳ cấu hình được, mặc định 5 giây). \\
+1. Trình giả lập nạp tệp CSV được cấu hình cho thiết bị ảo tương ứng (ví dụ \texttt{dev-01}). \par
+2. Đọc tuần tự từng dòng dữ liệu, chuẩn hóa dấu thời gian và giá trị của 8 kênh cảm biến. \par
+3. Đóng gói dữ liệu thành bản tin JSON theo cấu trúc quy định (\texttt{device\_id}, \texttt{ts}, \texttt{metrics}). \par
+4. Gửi bản tin lên topic \texttt{device/\{id\}/reading} thông qua giao thức MQTT được bảo mật bằng TLS và xác thực qua chứng chỉ X.509. \par
+5. Tạm dừng theo chu kỳ lấy mẫu đã cấu hình (mặc định 5 giây) trước khi xử lý dòng dữ liệu kế tiếp. \\
 \hline
 \textbf{Ngoại lệ} &
-File hết: chuyển sang vòng lặp lại từ đầu (chế độ demo). \par
-Mất kết nối: paho-mqtt tự kết nối lại với backoff. \\
+\textbf{Đọc hết tệp dữ liệu:} Hệ thống tự động quay lại từ đầu tệp để duy trì luồng dữ liệu liên tục (áp dụng trong chế độ demo). \par
+\textbf{Mất kết nối mạng:} Thư viện \texttt{paho-mqtt} tự động thực hiện cơ chế kết nối lại với exponential backoff. \\
 \hline
 \textbf{Mã yêu cầu} & \texttt{FR-01}, \texttt{FR-02} \\
 \hline
 \end{longtable}
+
 
 \begin{longtable}{|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.775\linewidth-2\tabcolsep\relax}|}
 \hline
@@ -94,23 +95,25 @@ Mất kết nối: paho-mqtt tự kết nối lại với backoff. \\
 \hline
 \textbf{Actor} & Hệ thống (Lambda ingest) \\
 \hline
-\textbf{Mô tả} & Với mỗi reading hợp lệ, hệ thống chấm điểm bất thường bằng mô hình đã huấn luyện, lưu kết quả và gửi cảnh báo email nếu phát hiện bất thường. \\
+\textbf{Mô tả} & Với mỗi bản ghi hợp lệ, hệ thống chấm điểm bất thường bằng mô hình đã huấn luyện, lưu trữ kết quả và gửi email cảnh báo nếu phát hiện bất thường. \\
 \hline
 \textbf{Luồng chính} &
-1. IoT Rule chuyển message tới Lambda ingest (FR-02). \par
-2. Kiểm tra schema: \texttt{device\_id}, \texttt{ts}, 8 kênh số học (FR-03). \par
-3. Nạp mô hình từ S3 (lần đầu) và cache trong bộ nhớ. \par
-4. Tính điểm bất thường (Isolation Forest kết hợp luật ngưỡng), gán nhãn normal/anomaly (FR-05). \par
-5. PutItem vào bảng Readings của DynamoDB; lưu bản thô vào S3 (FR-04). \par
-6. Nếu anomalous: PutItem vào bảng Anomalies (FR-06) và publish thông điệp \{device, ts, score\} vào topic SNS (FR-07); người vận hành nhận email. \\
+1. IoT Rule chuyển tiếp bản tin tới hàm Lambda ingest (\texttt{FR-02}). \par
+2. Kiểm tra schema dữ liệu gồm \texttt{device\_id}, \texttt{ts} và giá trị số của 8 kênh cảm biến (\texttt{FR-03}). \par
+3. Nạp mô hình từ S3 (trong lần chạy đầu tiên) và lưu cache trên bộ nhớ. \par
+4. Tính điểm bất thường (Isolation Forest kết hợp luật ngưỡng) và gán nhãn bình thường hoặc bất thường (\texttt{FR-05}). \par
+5. Lưu bản ghi vào bảng \texttt{Readings} của DynamoDB, đồng thời lưu bản thô lên S3 (\texttt{FR-04}). \par
+6. Nếu phát hiện bất thường: lưu sự kiện vào bảng \texttt{Anomalies} (\texttt{FR-06}) và gửi thông điệp \texttt{\{device, ts, score\}} tới topic SNS (\texttt{FR-07}) để gửi email cho người vận hành. \\
 \hline
 \textbf{Ngoại lệ} &
-Reading sai định dạng: ghi log CloudWatch, lưu vào prefix riêng (quarantine) trên S3, không xử lý tiếp (FR-03). \par
-Lời gọi SNS/DynamoDB lỗi: retry theo cơ chế của AWS SDK; sự cố kéo dài được chuyển vào on-failure destination. \\
+\textbf{Bản ghi sai định dạng:} Ghi log trên CloudWatch, lưu vào tiền tố cách ly (\texttt{quarantine}) trên S3 và ngừng xử lý tiếp (\texttt{FR-03}). \par
+\textbf{Lời gọi SNS/DynamoDB gặp lỗi:} Thử lại theo cơ chế của AWS SDK; các sự cố kéo dài được chuyển sang on-failure destination. \\
 \hline
 \textbf{Mã yêu cầu} & \texttt{FR-03}--\texttt{FR-07} \\
 \hline
 \end{longtable}
+
+
 
 \begin{longtable}{|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.775\linewidth-2\tabcolsep\relax}|}
 \hline
@@ -118,22 +121,25 @@ Lời gọi SNS/DynamoDB lỗi: retry theo cơ chế của AWS SDK; sự cố k�
 \hline
 \textbf{Actor} & Người vận hành \\
 \hline
-\textbf{Mô tả} & Người vận hành mở dashboard web, xem biểu đồ theo thời gian của từng thiết bị với các điểm bất thường được đánh dấu, danh sách bất thường gần đây và trạng thái từng thiết bị. \\
+\textbf{Mô tả} & Người vận hành mở dashboard web để theo dõi biểu đồ chuỗi thời gian của từng thiết bị với các điểm bất thường được đánh dấu, xem danh sách bất thường gần đây và trạng thái của từng thiết bị. \\
 \hline
 \textbf{Luồng chính} &
-1. Trình duyệt tải giao diện tĩnh từ S3 (qua CloudFront nếu cấu hình). \par
-2. Gọi \texttt{GET /devices} lấy danh sách thiết bị và trạng thái. \par
-3. Gọi \texttt{GET /devices/\{id\}/readings} theo khoảng thời gian; API Gateway chuyển tiếp tới Lambda query, Lambda Query DynamoDB và trả JSON. \par
-4. Giao diện vẽ biểu đồ các kênh, tô điểm có \texttt{label=anomaly} và điểm số. \par
-5. Gọi \texttt{GET /devices/\{id\}/anomalies} để liệt kê bất thường gần đây; tự làm mới theo chu kỳ. \\
+1. Trình duyệt tải giao diện tĩnh từ S3 (thông qua CloudFront). \par
+2. Giao diện gọi \texttt{GET /devices} để lấy danh sách thiết bị và trạng thái hiện tại. \par
+3. Giao diện gọi \texttt{GET /devices/\{id\}/readings} theo khoảng thời gian; API Gateway chuyển tiếp yêu cầu tới hàm Lambda query để truy vấn DynamoDB và trả về dữ liệu JSON. \par
+4. Giao diện vẽ biểu đồ các kênh cảm biến, đánh dấu nổi bật các điểm có \texttt{label=anomaly} kèm điểm số bất thường. \par
+5. Giao diện gọi \texttt{GET /devices/\{id\}/anomalies} để liệt kê các bất thường gần đây và tự động làm mới theo chu kỳ. \\
 \hline
 \textbf{Ngoại lệ} &
-Không có dữ liệu trong khoảng thời gian: hiển thị trạng thái trống. \par
-API lỗi: hiển thị thông báo và nút Retry. \\
+\textbf{Không có dữ liệu trong khoảng thời gian đã chọn:} Hiển thị trạng thái trống. \par
+\textbf{Lỗi kết nối API:} Hiển thị thông báo lỗi kèm nút thử lại (Retry). \\
 \hline
 \textbf{Mã yêu cầu} & \texttt{FR-08}, \texttt{FR-09} \\
 \hline
 \end{longtable}
+
+
+
 
 \begin{longtable}{|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.775\linewidth-2\tabcolsep\relax}|}
 \hline
@@ -141,21 +147,24 @@ API lỗi: hiển thị thông báo và nút Retry. \\
 \hline
 \textbf{Actor} & Nhà phát triển \\
 \hline
-\textbf{Mô tả} & Nhà phát triển chạy script huấn luyện offline trên dataset SKAB (chỉ dữ liệu bình thường), đánh giá và tải mô hình lên S3 để Lambda sử dụng. \\
+\textbf{Mô tả} & Nhà phát triển chạy script huấn luyện offline trên bộ dữ liệu SKAB (chỉ sử dụng dữ liệu bình thường), đánh giá chất lượng và tải mô hình lên S3 để Lambda sử dụng. \\
 \hline
 \textbf{Luồng chính} &
-1. Script đọc \texttt{anomaly-free} và đoạn đầu các file thí nghiệm làm tập huấn luyện. \par
-2. Tiền xử lý (loại glitch khởi động, chuẩn hóa). \par
-3. Huấn luyện Isolation Forest (scikit-learn), tinh chỉnh siêu tham số. \par
-4. Đánh giá precision, recall, F1 trên tập đánh giá so với baseline ngưỡng cố định. \par
-5. Lưu \texttt{model-\{version\}.joblib} và metadata (chỉ số, ngày huấn luyện) lên bucket S3 model. \\
+1. Script đọc tệp \texttt{anomaly-free} và đoạn đầu của các tệp thí nghiệm làm tập huấn luyện. \par
+2. Tiến hành tiền xử lý dữ liệu (loại bỏ nhiễu glitch khi khởi động bơm, chuẩn hóa dữ liệu). \par
+3. Huấn luyện mô hình Isolation Forest (thư viện \texttt{scikit-learn}) và tinh chỉnh siêu tham số. \par
+4. Đánh giá các chỉ số Precision, Recall, F1-score trên tập kiểm thử so với baseline ngưỡng cố định. \par
+5. Lưu tệp \texttt{model-\{version\}.joblib} cùng metadata (các chỉ số đánh giá, ngày huấn luyện) lên S3 bucket chứa mô hình. \\
 \hline
 \textbf{Ngoại lệ} &
-Chỉ số tệ hơn baseline: điều chỉnh siêu tham số hoặc ghi nhận như một thí nghiệm. \\
+\textbf{Chỉ số đánh giá thấp hơn baseline:} Điều chỉnh siêu tham số để huấn luyện lại hoặc ghi nhận kết quả như một lần thử nghiệm. \\
 \hline
 \textbf{Mã yêu cầu} & \texttt{FR-10} \\
 \hline
 \end{longtable}
+
+
+
 
 \begin{longtable}{|p{\dimexpr0.22\linewidth-2\tabcolsep\relax}|p{\dimexpr0.775\linewidth-2\tabcolsep\relax}|}
 \hline
@@ -163,16 +172,16 @@ Chỉ số tệ hơn baseline: điều chỉnh siêu tham số hoặc ghi nhận
 \hline
 \textbf{Actor} & Nhà phát triển \\
 \hline
-\textbf{Mô tả} & Nhà phát triển dùng Terraform tạo toàn bộ hạ tầng AWS trước khi demo và xóa sạch sau khi demo. \\
+\textbf{Mô tả} & Nhà phát triển sử dụng Terraform để khởi tạo toàn bộ hạ tầng AWS trước khi chạy demo và thu hồi hoàn toàn sau khi kết thúc. \\
 \hline
 \textbf{Luồng chính} &
-1. \texttt{terraform init} nạp provider AWS. \par
-2. \texttt{terraform plan} xem trước các tài nguyên sẽ tạo. \par
-3. \texttt{terraform apply} tạo IoT thing/chứng chỉ, IoT rule, Lambda, DynamoDB, S3, SNS, API Gateway, IAM role, budget alert. \par
-4. Sau demo: \texttt{terraform destroy} xóa toàn bộ, không để lại tài nguyên tính phí. \\
+1. Thực thi \texttt{terraform init} để khởi tạo thư mục làm việc và nạp provider AWS. \par
+2. Thực thi \texttt{terraform plan} để xem trước kế hoạch khởi tạo các tài nguyên. \par
+3. Thực thi \texttt{terraform apply} để tạo đồng bộ các thành phần: IoT Thing và chứng chỉ, IoT Rule, Lambda, DynamoDB, S3, SNS, API Gateway, IAM Role và cảnh báo ngân sách. \par
+4. Sau khi hoàn tất demo, thực thi \texttt{terraform destroy} để xóa toàn bộ tài nguyên, tránh phát sinh chi phí ngoài ý muốn. \\
 \hline
 \textbf{Ngoại lệ} &
-Tài nguyên không xóa được (S3 bucket còn object): script dọn dẹp object trước khi destroy. \\
+\textbf{Tài nguyên không thể xóa (S3 bucket vẫn còn object):} Chạy script dọn dẹp toàn bộ object bên trong bucket trước khi thực hiện lại lệnh \texttt{terraform destroy}. \\
 \hline
 \textbf{Mã yêu cầu} & \texttt{FR-11} \\
 \hline
