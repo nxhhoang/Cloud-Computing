@@ -60,22 +60,22 @@ resource "aws_iam_role_policy" "ingest" {
         ]
       },
       {
-        Sid       = "S3ModelRead"
-        Effect    = "Allow"
-        Action    = ["s3:GetObject"]
-        Resources = ["arn:aws:s3:::${var.model_bucket}/*"]
+        Sid      = "S3ModelRead"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::${var.model_bucket}/*"]
       },
       {
-        Sid       = "SNSPublishAlert"
-        Effect    = "Allow"
-        Action    = ["sns:Publish"]
-        Resources = [var.alert_topic_arn]
+        Sid      = "SNSPublishAlert"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = [var.alert_topic_arn]
       },
       {
-        Sid       = "SQSFailureDestination"
-        Effect    = "Allow"
-        Action    = ["sqs:SendMessage"]
-        Resources = [aws_sqs_queue.ingest_dlq.arn]
+        Sid      = "SQSFailureDestination"
+        Effect   = "Allow"
+        Action   = ["sqs:SendMessage"]
+        Resource = [aws_sqs_queue.ingest_dlq.arn]
       },
     ]
   })
@@ -130,6 +130,15 @@ data "archive_file" "query" {
   excludes    = ["__pycache__"]
 }
 
+# Direct Lambda uploads are capped at ~70MB; the ingest package (sklearn)
+# is larger, so upload it to S3 and deploy from there.
+resource "aws_s3_object" "ingest_package" {
+  bucket      = var.model_bucket
+  key         = "lambda/ingest.zip"
+  source      = data.archive_file.ingest.output_path
+  source_hash = data.archive_file.ingest.output_base64sha256
+}
+
 locals {
   runtime = "python3.12"
 }
@@ -142,7 +151,8 @@ resource "aws_lambda_function" "ingest" {
   runtime       = local.runtime
   handler       = "handler.handler"
 
-  filename         = data.archive_file.ingest.output_path
+  s3_bucket        = var.model_bucket
+  s3_key           = aws_s3_object.ingest_package.key
   source_code_hash = data.archive_file.ingest.output_base64sha256
 
   # sklearn plus the model load on cold start need memory and time

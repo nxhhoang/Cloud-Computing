@@ -2,6 +2,8 @@
 # REST API with GET routes, CORS (OPTIONS mock + headers from the query Lambda),
 # throttling at 10 rps / burst 100, stage dev.
 
+data "aws_region" "current" {}
+
 resource "aws_api_gateway_rest_api" "this" {
   name        = "skab-api"
   description = "REST API for the dashboard"
@@ -75,7 +77,7 @@ resource "aws_api_gateway_integration" "get" {
   http_method             = aws_api_gateway_method.get[each.key].http_method
   type                    = "AWS_PROXY"
   integration_http_method = "POST" # Lambda invoke is always POST
-  uri                     = var.function_arn
+  uri                     = "arn:aws:apigateway:${data.aws_region.current.name}:lambda:path/2015-03-31/functions/${var.function_arn}/invocations"
 }
 
 resource "aws_lambda_permission" "api_invoke_query" {
@@ -83,7 +85,7 @@ resource "aws_lambda_permission" "api_invoke_query" {
   action        = "lambda:InvokeFunction"
   function_name = var.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/${var.stage}/GET"
+  source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/${var.stage}/GET/*"
 }
 
 # ---------------------------------------------------------------- OPTIONS (CORS preflight)
