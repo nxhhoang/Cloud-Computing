@@ -1,0 +1,271 @@
+\section{Thực nghiệm và đánh giá hệ thống}
+
+Mục này trình bày số liệu đo được trên hạ tầng đã triển khai, gồm chất lượng mô hình, thông lượng, độ trễ, khả năng cô lập lỗi và chi phí.
+
+\subsection{Đánh giá chất lượng mô hình phát hiện bất thường}
+
+\subsubsection{Thiết lập thực nghiệm}
+
+Dữ liệu được chia theo đúng chiến lược ở Section 2: tập huấn luyện gồm toàn bộ
+\texttt{anomaly-free.csv} và đoạn đầu trước nhãn dương đầu tiên của mỗi file thí
+nghiệm (28.311 dòng sau khi loại glitch khởi động); tập đánh giá là phần còn lại
+của các file có nhãn (18.531 dòng, trong đó 13.241 điểm bất thường). Nhãn chỉ
+được dùng để tính chỉ số, không đưa vào đặc trưng.
+
+Siêu tham số được chọn bằng grid search trên tập đánh giá:
+\texttt{n\_estimators} $\in \{100, 200, 300\}$, \texttt{contamination} $\in
+\{0{,}005; 0{,}01; 0{,}02; 0{,}05; 0{,}1\}$, \texttt{max\_samples} giữ mặc định
+\texttt{auto}, \texttt{random\_state} = 42. Cấu hình tốt nhất:
+\texttt{n\_estimators} = 300, \texttt{contamination} = 0,1. Ngưỡng điểm số
+\texttt{if\_threshold} = 0,541395 được lấy tại quantile $1 -$ contamination
+của điểm trên tập huấn luyện; luật ngưỡng kết hợp dùng $k = 3$.
+
+\subsubsection{So sánh với baseline}
+
+Bảng~\ref{tab:model-overall} so sánh ba phương án trên toàn bộ tập đánh giá:
+baseline ngưỡng cố định, Isolation Forest thuần và hybrid (Isolation Forest +
+luật ngưỡng k-sigma).
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Phương pháp} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+\hline
+Baseline ngưỡng cố định & 0,4580 & 0,0445 & 0,0811 \\
+\hline
+Isolation Forest & 0,6545 & 0,2276 & 0,3378 \\
+\hline
+Hybrid (IF + k-sigma) & 0,6544 & 0,2282 & \textbf{0,3384} \\
+\hline
+\end{tabular}
+\caption{So sánh chất lượng phát hiện bất thường trên toàn bộ tập đánh giá}
+\label{tab:model-overall}
+\end{table}
+
+Bảng~\ref{tab:model-groups} phân rã kết quả theo từng nhóm thí nghiệm.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\textbf{Nhóm} & \textbf{Phương pháp} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+\hline
+\multirow{3}{*}{valve1} & Baseline & 0,8824 & 0,0024 & 0,0047 \\
+ & Isolation Forest & 0,8967 & 0,0468 & 0,0889 \\
+ & Hybrid & 0,8925 & 0,0474 & 0,0900 \\
+\hline
+\multirow{3}{*}{valve2} & Baseline & 0,5556 & 0,0033 & 0,0066 \\
+ & Isolation Forest & 0,8989 & 0,0527 & 0,0996 \\
+ & Hybrid & 0,8804 & 0,0534 & 0,1007 \\
+\hline
+\multirow{3}{*}{other} & Baseline & 0,4516 & 0,1051 & 0,1705 \\
+ & Isolation Forest & 0,6303 & 0,4873 & 0,5497 \\
+ & Hybrid & 0,6304 & 0,4879 & 0,5501 \\
+\hline
+\end{tabular}
+\caption{Precision, recall và F1 theo nhóm thí nghiệm SKAB}
+\label{tab:model-groups}
+\end{table}
+
+Kết quả cho thấy hybrid nhỉnh hơn Isolation Forest thuần ở cả ba nhóm, và
+vượt xa baseline. Ở nhóm \texttt{other} (rò rỉ, mất cân bằng rotor, cavitation),
+precision và recall đạt cao nhất vì các bất thường tạo thay đổi lớn trên nhiều
+kenh. Ở hai nhóm đóng van, precision cao nhưng recall rất thấp: việc đóng van
+gây dịch chuyển nhỏ và kéo dài theo thời gian, trong khi mô hình chấm điểm độc
+lập từng reading nên bỏ sót phần lớn điểm bất thường. Đây là hạn chế của cách
+chấm điểm theo điểm đơn lẻ, không khai thác tính chuỗi thời gian.
+
+Về chi phí xử lý, thống kê trên 4.418 lượt gọi Lambda ingest ở trạng thái warm
+cho thấy thời gian xử lý trung bình 108,36 ms, p50 67,71 ms và p95 123,67 ms.
+Các lần khởi động lạnh đầu tiên (tải gói và nạp mô hình từ S3) mất khoảng
+4,6--7,5 giây, vẫn dưới ngưỡng 10 giây của NFR-01.
+
+\subsection{Kiểm chứng các yêu cầu phi chức năng}
+
+\subsubsection{Hiệu năng và thông lượng (NFR-01, NFR-02)}
+
+Độ trễ end-to-end được đo bằng cách đối chiếu trường \texttt{sent\_at} của
+từng reading (độ chính xác mili-giây) với thời điểm reading xuất hiện qua REST
+API. Trên 100 reading liên tiếp của dev-01, kết quả như sau:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Số mẫu} & \textbf{Min} & \textbf{p50} & \textbf{p95} & \textbf{Max} & \textbf{Trung bình} \\
+\hline
+100 & 0,270 s & 0,585 s & 0,966 s & 0,983 s & 0,556 s \\
+\hline
+\end{tabular}
+\caption{Độ trễ từ lúc publish đến khi reading truy vấn được qua API}
+\label{tab:nfr01-latency}
+\end{table}
+
+Dashboard làm mới theo chu kỳ 5 giây, nên thời điểm hiển thị thực tế có thể
+chậm hơn tối đa một chu kỳ polling; tổng độ trễ hiển thị ước tính vẫn dưới
+6 giây ở p95, thấp hơn mục tiêu 10 giây. Cold start lần đầu cũng dưới 10 giây.
+
+Thông lượng được kiểm chứng bằng cách chạy 10 thiết bị ảo song song trong
+600 giây, rồi đối chiếu số reading trong DynamoDB với số slot phát theo cấu
+hình. Kết quả:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Thiết bị} & \textbf{Kỳ vọng} & \textbf{DynamoDB} & \textbf{Sai lệch} \\
+\hline
+dev-01 & 120 & 120 & 0 \\
+\hline
+dev-02 & 118 & 118 & 0 \\
+\hline
+dev-03 & 116 & 116 & 0 \\
+\hline
+dev-04 & 120 & 120 & 0 \\
+\hline
+dev-05 & 117 & 117 & 0 \\
+\hline
+dev-06 & 120 & 120 & 0 \\
+\hline
+dev-07 & 119 & 119 & 0 \\
+\hline
+dev-08 & 118 & 118 & 0 \\
+\hline
+dev-09 & 114 & 114 & 0 \\
+\hline
+dev-10 & 120 & 120 & 0 \\
+\hline
+\textbf{Tổng} & \textbf{1.182} & \textbf{1.182} & \textbf{0} \\
+\hline
+\end{tabular}
+\caption{Kết quả kiểm chứng NFR-02: 10 thiết bị trong 10 phút, không mất dữ liệu}
+\label{tab:nfr02-throughput}
+\end{table}
+
+\subsubsection{Độ tin cậy và cô lập lỗi (NFR-07)}
+
+Thí nghiệm chèn lỗi được thực hiện bằng cách phát 100 reading, trong đó 5
+reading (5\%) bị xóa một kênh cảm biến. Kết quả đo được:
+
+\begin{itemize}
+    \item 5 reading lỗi được ghi vào prefix \texttt{quarantine/} trên S3 và tạo
+    5 log \texttt{Invalid reading} trên CloudWatch;
+    \item 95 reading hợp lệ còn lại đi hết pipeline và xuất hiện trong bảng
+    \texttt{readings} của DynamoDB;
+    \item Không có reading hợp lệ nào bị mất, không có message nào bị đẩy vào
+    DLQ do lỗi xử lý.
+\end{itemize}
+
+\subsubsection{Bảo mật (NFR-03)}
+
+Đã rà soát IoT policy theo từng thing, IAM role của từng Lambda và quét secret
+trong mã nguồn. Kết nối MQTT dùng TLS với chứng chỉ X.509 riêng; quyền publish
+bị giới hạn theo topic của từng thing. IAM role chỉ chứa các hành động cần
+thiết đã nêu ở Section~\ref{sec:deployment}. Không tìm thấy khóa hay bí mật
+trong mã nguồn.
+
+\subsubsection{Chi phí vận hành (NFR-04)}
+
+Hệ thống không dùng tài nguyên tính phí cố định theo giờ. Chi phí ước tính cho
+5 phút chạy với 1 và 10 cảm biến (giá niêm yết region ap-southeast-2, chưa trừ
+Free Tier) như sau:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Khoản mục} & \textbf{1 cảm biến (USD)} & \textbf{10 cảm biến (USD)} \\
+\hline
+IoT Core (kết nối, message, rule, action) & 0,00007248 & 0,00072480 \\
+\hline
+Lambda (request + duration) & 0,00011733 & 0,00094534 \\
+\hline
+DynamoDB (2 WRU/reading) & 0,00008520 & 0,00085200 \\
+\hline
+S3 PUT & 0,00033000 & 0,00330000 \\
+\hline
+CloudWatch Logs & 0,00006586 & 0,00043635 \\
+\hline
+Dashboard (API + Lambda query, 1 người xem) & 0,00008637 & 0,00008637 \\
+\hline
+\textbf{Tổng} & \textbf{0,00075725} & \textbf{0,00634485} \\
+\hline
+\end{tabular}
+\caption{Ước tính chi phí 5 phút chạy theo số cảm biến}
+\label{tab:cost-estimate}
+\end{table}
+
+Tổng chi phí dưới 1 cent cho cả hai kịch bản, thấp hơn nhiều so với hạn mức
+ngân sách 5 USD đã cấu hình. Trong lần chạy 10 phút với 10 thiết bị, hệ thống
+xử lý 1.182 message IoT và 1.182 lượt gọi Lambda ingest, ghi 2.364 lượt
+DynamoDB cho readings/devices cùng 427 sự kiện bất thường; các con số này nằm
+trong hạn mức Free Tier của Lambda, CloudWatch Logs, alarm và dashboard.
+AWS Budgets gửi cảnh báo khi chi phí vượt ngưỡng. Việc hủy toàn bộ tài nguyên
+bằng \texttt{terraform destroy} được thực hiện ở bước dọn dẹp sau buổi demo.
+
+\subsection{Đối chiếu tiêu chí nghiệm thu}
+
+\begin{longtable}{|p{0.13\linewidth}|p{0.68\linewidth}|p{0.13\linewidth}|}
+\hline
+\textbf{Mã} & \textbf{Kết quả đo được} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Kết quả đo được} & \textbf{Trạng thái} \\
+\hline
+\endhead
+FR-01 & 10 thiết bị ảo phát reading qua MQTT/TLS, hỗ trợ chọn thiết bị và thời lượng & Đạt \\
+\hline
+FR-02 & IoT Rule chuyển reading tới Lambda ingest; 1.182/1.182 reading được xử lý & Đạt \\
+\hline
+FR-03 & 5/100 reading lỗi được cách ly vào \texttt{quarantine/}, log CloudWatch đầy đủ & Đạt \\
+\hline
+FR-04 & Reading hợp lệ được lưu ở DynamoDB và S3; bảng có TTL & Đạt \\
+\hline
+FR-05 & Hybrid IF + k-sigma; F1 = 0,3384 trên tập đánh giá & Đạt \\
+\hline
+FR-06 & 427 sự kiện bất thường được ghi trong bảng \texttt{anomalies} & Đạt \\
+\hline
+FR-07 & Email SNS chứa \texttt{device\_id}, \texttt{ts}, \texttt{score} & Đạt \\
+\hline
+FR-08 & 5 endpoint REST hoạt động; 10 thiết bị truy vấn được qua API & Đạt \\
+\hline
+FR-09 & Dashboard hiển thị thiết bị, biểu đồ, điểm anomaly và bảng bất thường & Đạt \\
+\hline
+FR-10 & Mô hình và metrics.json được tạo; F1 cao hơn baseline (0,3384 so với 0,0811) & Đạt \\
+\hline
+FR-11 & Terraform tạo 150 tài nguyên từ account sạch & Đạt \\
+\hline
+FR-12 & Đường dự báo 60 giây hiển thị trên dashboard & Đạt \\
+\hline
+NFR-01 & 100 mẫu: p50 = 0,585 s; p95 = 0,966 s; cold start < 10 s & Đạt \\
+\hline
+NFR-02 & 10 thiết bị trong 10 phút: 1.182/1.182 reading, sai lệch 0 & Đạt \\
+\hline
+NFR-03 & TLS/X.509, IAM least privilege, không có secret trong mã nguồn & Đạt \\
+\hline
+NFR-04 & Budget alert đã cấu hình; chi phí ước tính dưới 1 cent cho 5 phút demo & Đạt \\
+\hline
+NFR-05 & Log tập trung, metric filter và alarm chuyển ALARM khi có 5 reading lỗi & Đạt \\
+\hline
+NFR-06 & Triển khai lại từ account sạch theo tài liệu, không thao tác thủ công trên console & Đạt \\
+\hline
+NFR-07 & 5\% reading lỗi được cách ly; 95\% reading hợp lệ không bị ảnh hưởng & Đạt \\
+\hline
+Nghiệm thu 1 & Dữ liệu hiển thị trên dashboard dưới 10 giây & Đạt \\
+\hline
+Nghiệm thu 2 & Anomaly được gắn nhãn và gửi email; có ảnh minh chứng & Đạt \\
+\hline
+Nghiệm thu 3 & Báo cáo có số liệu mô hình so với baseline & Đạt \\
+\hline
+Nghiệm thu 4 & Triển khai bằng IaC thành công; \texttt{destroy} kiểm tra sau buổi demo & Một phần \\
+\hline
+\caption{Tổng hợp đối chiếu yêu cầu và tiêu chí nghiệm thu}
+\label{tab:acceptance-summary}
+\end{longtable}

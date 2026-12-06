@@ -1,0 +1,125 @@
+\section{Triển khai và giao diện người dùng}
+
+Mục này trình bày kết quả hiện thực hóa hệ thống theo kiến trúc ở Section~\ref{sec:architecture}, bao gồm tổ chức mã nguồn, quy trình triển khai bằng IaC và các giao diện vận hành thực tế.
+
+\newcommand{\optfig}[4]{%
+  \IfFileExists{#1}{%
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=#2\linewidth]{#1}
+      \caption{#3}
+      \label{#4}
+    \end{figure}
+  }{}%
+}
+
+\subsection{Tổ chức mã nguồn và triển khai hạ tầng (IaC)}
+
+Repository được tổ chức theo từng thành phần độc lập của kiến trúc serverless:
+
+\begin{lstlisting}[language={},numbers=none]
+Cloud-Computing/
+|-- iac/                    # Terraform: iot, lambda, storage, api, notify, budget
+|-- lambdas/
+|   |-- ingest/             # Kiem tra, cham diem, luu tru, canh bao
+|   `-- query/              # REST API cho dashboard
+|-- simulator/              # 10 thiet bi ao, paho-mqtt, TLS X.509
+|-- training/               # Huan luyen, danh gia, tai model len S3
+|-- dashboard/              # HTML/JS/CSS + Chart.js
+|-- scripts/                # Dong goi, deploy, kiem chung
+|-- docs/                   # API, checklist, quyet dinh, huong dan AWS
+`-- report/                 # Bao cao + so do PlantUML
+\end{lstlisting}
+
+Quy trình triển khai được chuẩn hóa trong Makefile và tài liệu \texttt{docs/AWS\_DEPLOYMENT.md}, chạy trên region \texttt{ap-southeast-2} theo giới hạn Service Control Policy của account. Trình tự thực hiện:
+
+\begin{enumerate}
+    \item \texttt{make train}: huấn luyện offline trên máy phát triển, tạo \texttt{model.joblib} và \texttt{metrics.json}.
+    \item \texttt{make infra}: đóng gói mã nguồn Lambda rồi \texttt{terraform apply}. Terraform tạo toàn bộ tài nguyên: 10 IoT thing và chứng chỉ X.509, 10 policy theo từng thiết bị, IoT Rule, 2 hàm Lambda cùng IAM role, 3 bảng DynamoDB, 3 bucket S3, SNS topic, API Gateway, CloudWatch log group/metric filter/alarm/dashboard, AWS Budgets, và CloudFront cho dashboard. Chứng chỉ thiết bị được ghi trực tiếp vào \texttt{simulator/certs/<device>/}.
+    \item \texttt{make upload-model}: tải \texttt{model-\{version\}.joblib}, metadata và con trỏ \texttt{latest.json} lên bucket model. Lambda ingest đọc con trỏ này ở lần khởi động đầu để nạp đúng phiên bản mô hình.
+    \item \texttt{make deploy}: đồng bộ dashboard tĩnh lên S3 (private) và phân phối qua CloudFront với Origin Access Control.
+    \item \texttt{make simulate}: khởi chạy các thiết bị ảo, phát reading qua MQTT/TLS.
+\end{enumerate}
+
+Trong lần triển khai trên account sạch phục vụ báo cáo, Terraform hoàn tất với 150 tài nguyên. Bảng dưới đây liệt kê các nhóm tài nguyên chính do Terraform quản lý.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|p{9cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Tài nguyên} \\
+\hline
+IoT Core & 10 thing, 10 chứng chỉ, 10 policy, 1 topic rule, logging options \\
+\hline
+Lambda & \texttt{ingest}, \texttt{query}, 2 IAM role, DLQ \texttt{ingest-dlq} \\
+\hline
+Dữ liệu & 3 bảng DynamoDB, 3 bucket S3, vòng đời và versioning \\
+\hline
+API và phân phối & REST API + stage \texttt{dev}, CloudFront distribution + OAC \\
+\hline
+Thông báo và giám sát & 2 SNS topic + subscription, log group, metric filter, alarm, dashboard \\
+\hline
+Chi phí & AWS Budgets theo ngưỡng cấu hình \\
+\hline
+\end{tabular}
+\caption{Các nhóm tài nguyên được tạo bởi Terraform}
+\label{tab:tf-resources}
+\end{table}
+
+\optfig{image/cloud-images/terraform-apply.png}{0.85}{Minh chứng triển khai hạ tầng bằng Terraform: danh sách tài nguyên và các output}{fig:terraform-apply}
+
+Về bảo mật (NFR-03), mỗi thiết bị ảo có một chứng chỉ X.509 riêng và một IoT Policy chỉ cho phép \texttt{iot:Connect} với client id trùng tên thing, \texttt{iot:Publish} vào topic \texttt{device/<thing>/reading}. IAM role của Lambda được giới hạn theo chức năng: \texttt{ingest} chỉ được ghi vào 3 bảng DynamoDB, ghi object vào prefix \texttt{raw/} và \texttt{quarantine/}, đọc model, publish vào topic cảnh báo và gửi message lỗi vào DLQ; \texttt{query} chỉ có quyền đọc DynamoDB. Không có khóa hay bí mật trong mã nguồn; \texttt{.env} và chứng chỉ đều nằm trong \texttt{.gitignore}.
+
+\subsection{Giao diện dashboard và cảnh báo thực tế}
+
+Dashboard là ứng dụng web tĩnh, gọi REST API để hiển thị trạng thái thiết bị,
+biểu đồ chuỗi thời gian và danh sách bất thường. Các điểm được mô hình gán nhãn
+\texttt{anomaly} được tô màu cảnh báo; di chuột lên điểm sẽ thấy điểm số.
+Đường nét đứt là dự báo ngắn hạn 60 giây cho kênh đang chọn (FR-12).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{image/cloud-images/dev01-chart.png}
+  \caption{Dashboard: biểu đồ kênh cảm biến của dev-01, điểm bất thường tô màu và đường dự báo ngắn hạn}
+  \label{fig:dashboard-chart}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{image/cloud-images/dev06-anomaly-ui.png}
+  \caption{Danh sách các sự kiện bất thường gần đây của dev-06}
+  \label{fig:dashboard-anomalies}
+\end{figure}
+
+Khi phát hiện bất thường, Lambda ingest ghi sự kiện vào bảng \texttt{anomalies}
+và publish thông điệp \texttt{device}, \texttt{ts}, \texttt{score} vào SNS. Người
+vận hành nhận email sau khi xác nhận subscription.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{image/cloud-images/dev01-anomaly-mail.png}
+  \caption{Email cảnh báo Amazon SNS: thiết bị, thời điểm và điểm bất thường}
+  \label{fig:alert-email}
+\end{figure}
+
+Log của cả hai hàm Lambda được tập trung trên CloudWatch Logs. Metric filter
+\texttt{ingest-invalid-reading} đếm các reading sai định dạng và đưa vào alarm
+\texttt{ingest-invalid-readings}; dashboard CloudWatch
+\texttt{skab-anomaly-overview} tổng hợp invocation, error và invalid readings.
+Trong lần kiểm thử chèn 5\% reading lỗi, alarm đã chuyển sang trạng thái ALARM
+và 5 object tương ứng xuất hiện trong prefix \texttt{quarantine/} trên S3.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{image/cloud-images/cloudwatch-Dashboards-skab-anomaly-overview.png}
+  \caption{Dashboard CloudWatch tổng hợp invocation/error và invalid readings}
+  \label{fig:cloudwatch-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{image/cloud-images/cloudwatch-alarms.png}
+  \caption{Alarm chuyển sang ALARM khi reading lỗi vượt ngưỡng}
+  \label{fig:cloudwatch-alarm}
+\end{figure}
