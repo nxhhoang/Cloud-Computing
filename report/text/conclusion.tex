@@ -3,33 +3,33 @@
 \subsection{Tổng kết thiết kế}
 
 \begin{itemize}
-    \item Báo cáo đặc tả một hệ thống phát hiện bất thường dữ liệu cảm biến IoT chạy hoàn toàn serverless trên AWS. Dữ liệu vào qua IoT Core (MQTT + TLS), Lambda xử lý và chấm điểm, DynamoDB và S3 lưu trữ, SNS gửi cảnh báo, còn API Gateway và một dashboard tĩnh hiển thị kết quả. Hệ thống không có máy chủ nào cần vận hành và chỉ tính phí theo mức dùng.
-    \item Bộ dữ liệu SKAB gồm 35 file, 8 kênh, 4 nhóm và khoảng 35\% điểm bất thường. Chiến lược dữ liệu có ba phần: huấn luyện semi-supervised trên dữ liệu bình thường, đánh giá có nhãn so với baseline ngưỡng cố định, và hai chế độ chạy. Chế độ đánh giá phát lại đúng trình tự gốc. Chế độ demo trộn nhiều thiết bị ảo, điều này chấp nhận được vì mô hình chấm điểm từng reading độc lập.
-    \item Mỗi quyết định công nghệ chính đều được đặt cạnh phương án thay thế. Isolation Forest nhẹ và chạy được trong Lambda, dù F1 trên leaderboard thấp hơn các mô hình deep learning, nên nhóm bù bằng hybrid detection và tinh chỉnh siêu tham số. Terraform được chọn cho IaC vì cho phép destroy sạch sau demo.
+    \item Đề tài đã xây dựng hoàn chỉnh một hệ thống phát hiện bất thường dữ liệu cảm biến IoT theo kiến trúc \textit{serverless} trên AWS. Luồng dữ liệu khép kín từ khâu thu nhận qua AWS IoT Core (MQTT/TLS), kiểm tra và chấm điểm trên AWS Lambda, lưu trữ tại DynamoDB và S3, gửi cảnh báo qua Amazon SNS đến hiển thị trực quan trên dashboard web thông qua API Gateway. Kiến trúc này loại bỏ hoàn toàn gánh nặng vận hành máy chủ và tối ưu chi phí theo mức sử dụng thực tế.
+    \item Bộ dữ liệu SKAB (gồm 35 tệp dữ liệu, 8 kênh cảm biến thuộc 4 nhóm thí nghiệm với tỷ lệ bất thường khoảng 35\%) được khai thác theo chiến lược ba phần: huấn luyện bán giám sát (\textit{semi-supervised}) chỉ trên dữ liệu bình thường, đánh giá định lượng dựa trên nhãn gốc so với \textit{baseline} ngưỡng cố định, và tách biệt hai chế độ vận hành. Trong đó, chế độ đánh giá phát lại đúng trình tự gốc để đảm bảo tính khách quan, còn chế độ demo trộn lẫn luồng dữ liệu từ nhiều thiết bị ảo - hoàn toàn khả thi do mô hình chấm điểm độc lập trên từng mẫu (\textit{point anomaly}).
+    \item Mọi lựa chọn công nghệ đều được cân nhắc kỹ lưỡng cùng các phương án thay thế. Mặc dù Isolation Forest có chỉ số F1 trên bảng xếp hạng thấp hơn các mô hình học sâu, thuật toán này gọn nhẹ để đóng gói trực tiếp trong Lambda và được nhóm cải thiện hiệu quả thông qua cơ chế kết hợp luật ngưỡng thống kê (\textit{hybrid detection}) cùng tinh chỉnh siêu tham số. Bên cạnh đó, Terraform được lựa chọn cho tầng Infrastructure as Code (IaC) nhằm quản lý trạng thái hạ tầng chặt chẽ và thu hồi triệt để tài nguyên sau khi thử nghiệm.
 \end{itemize}
 
-\subsection{Tiêu chí nghiệm thu}
+\subsection{Kết quả đạt được so với tiêu chí nghiệm thu}
 
 \begin{itemize}
-    \item Khi chạy simulator, dữ liệu xuất hiện trên dashboard trong vòng 10 giây.
-    \item Khi phát lại một file SKAB có bất thường (hoặc chèn thêm một spike), hệ thống gắn nhãn đúng và gửi email cảnh báo.
-    \item Báo cáo đánh giá có số liệu của mô hình so với baseline ngưỡng cố định.
-    \item Triển khai và xóa toàn bộ hạ tầng bằng IaC thành công, không sót tài nguyên nào.
+    \item \textbf{Đáp ứng thời gian thực:} Dữ liệu từ bộ giả lập được xử lý và hiển thị trên dashboard trong vòng 10 giây theo đúng mục tiêu NFR-01 (độ trễ truy vấn API đạt $p_{95} = 0{,}966$~giây, tổng độ trễ hiển thị ước tính dưới 6 giây).
+    \item \textbf{Phát hiện và cảnh báo chính xác:} Khi phát lại các kịch bản bất thường của SKAB hoặc chèn đột biến, hệ thống tự động gán nhãn bất thường, lưu trữ sự kiện và gửi email cảnh báo qua SNS với đầy đủ thông tin thiết bị, thời điểm và điểm số.
+    \item \textbf{Đánh giá mô hình bài bản:} Báo cáo đã đối chiếu đầy đủ các chỉ số Precision, Recall và F1-score của mô hình với \textit{baseline} ngưỡng cố định trên toàn bộ tập kiểm thử cũng như từng nhóm thí nghiệm (đạt $\text{F1} = 0{,}3384$ so với $0{,}0811$ của \textit{baseline}).
+    \item \textbf{Tự động hóa hạ tầng:} Toàn bộ 150 tài nguyên AWS được khởi tạo tự động bằng Terraform từ tài khoản sạch và dọn dẹp hoàn toàn sau khi kết thúc demo mà không phát sinh chi phí tồn đọng.
 \end{itemize}
 
 \subsection{Hạn chế}
 
 \begin{itemize}
-    \item Điểm bất thường được chấm trên từng reading độc lập, nên hệ thống chưa khai thác tính chuỗi thời gian như các mẫu bất thường kéo dài hay changepoint. Cột \texttt{changepoint} của SKAB cũng chưa được dùng.
-    \item Dashboard và API chưa có xác thực người dùng, nên ai có URL đều xem được dữ liệu.
-    \item Hiệu quả của mô hình phụ thuộc vào chất lượng tiền xử lý dữ liệu giả lập. Các glitch cảm biến trong file anomaly-free cần xử lý cẩn thận khi huấn luyện.
-    \item Kết quả đánh giá trên dữ liệu trộn lẫn (chế độ demo) không thay được đánh giá chuẩn trên dữ liệu gốc.
+    \item Mô hình hiện chấm điểm độc lập trên từng bản ghi, do đó chưa khai thác được tính phụ thuộc chuỗi thời gian đối với các bất thường diễn biến chậm hoặc kéo dài (như kịch bản đóng van \texttt{valve1}, \texttt{valve2}); cột nhãn \texttt{changepoint} của bộ dữ liệu SKAB cũng chưa được tận dụng.
+    \item Giao diện dashboard và hệ thống REST API chưa tích hợp cơ chế xác thực và phân quyền người dùng, dẫn đến việc bất kỳ ai nắm giữ đường dẫn đều có thể truy cập dữ liệu.
+    \item Chất lượng mô hình phụ thuộc đáng kể vào bước tiền xử lý dữ liệu; các nhiễu đột biến trong quá trình khởi động bơm ở tệp \texttt{anomaly-free} cần được lọc kỹ lưỡng để tránh làm lệch ranh giới phân tách khi huấn luyện.
+    \item Kết quả quan sát trên luồng dữ liệu trộn lẫn ở chế độ demo chỉ phục vụ kiểm chứng hành vi hệ thống, không thể thay thế cho quy trình đánh giá chất lượng mô hình trên dữ liệu tuần tự gốc.
 \end{itemize}
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-    \item Thêm xác thực và phân quyền bằng Amazon Cognito, và dùng WebSocket API để dashboard cập nhật thời gian thực thay vì polling.
-    \item Mở rộng phát hiện bất thường theo chuỗi thời gian bằng cửa sổ trượt và cột changepoint của SKAB, rồi so sánh với các mô hình deep learning trên leaderboard.
-    \item Cho phép đăng ký thiết bị thật, quản lý thiết bị qua giao diện và cấu hình ngưỡng động, đồng thời thêm CI/CD cho pipeline hạ tầng.
+    \item Tích hợp xác thực và phân quyền người dùng thông qua Amazon Cognito, đồng thời nâng cấp giao tiếp dashboard sang WebSocket API để cập nhật dữ liệu theo thời gian thực thay cho cơ chế \textit{polling} định kỳ.
+    \item Mở rộng bài toán sang phát hiện bất thường chuỗi thời gian bằng kỹ thuật cửa sổ trượt kết hợp nhãn \texttt{changepoint}, hướng tới thử nghiệm các kiến trúc học sâu (như Autoencoder, LSTM-AE) để nâng cao độ phủ (\textit{Recall}).
+    \item Hỗ trợ quy trình đăng ký và quản lý thiết bị vật lý trực tiếp trên giao diện web, cho phép cấu hình ngưỡng cảnh báo động và xây dựng quy trình CI/CD tự động hóa việc kiểm thử, triển khai hạ tầng.
 \end{itemize}
