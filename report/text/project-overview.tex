@@ -65,9 +65,9 @@ Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 
 
 \subsubsection{Mô tả chung}
 
-\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là benchmark chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Skoltech công bố năm 2020. Dữ liệu được thu từ một testbed mô phỏng dòng tuần hoàn của nước: một bơm nước chạy trong vòng kín, gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 file CSV ($\approx$5\,MB), mỗi file là một thí nghiệm độc lập chứa một bất thường có nhãn; tần suất lấy mẫu 1\,Hz; thời gian thu thập 02--03/2020. \medskip
+\textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab,skabrepo} là bộ dữ liệu chuẩn cho bài toán phát hiện bất thường trong chuỗi thời gian đa biến, do Viện Khoa học và Công nghệ Skolkovo (Skoltech) công bố năm 2020. Dữ liệu được thu thập từ mô hình thử nghiệm (testbed) bơm nước tuần hoàn khép kín có gắn các cảm biến rung động, dòng điện, áp suất và nhiệt độ. Phiên bản v0.9 gồm 35 tệp CSV (khoảng 5\,MB), thu thập trong giai đoạn 02--03/2020 ở tần suất 1\,Hz, trong đó mỗi tệp đại diện cho một thí nghiệm độc lập có gán nhãn bất thường. \medskip
 
-Dữ liệu gồm 8 kênh cảm biến:
+Cụ thể, dữ liệu bao gồm 8 kênh cảm biến:
 
 
 \begin{center}
@@ -103,13 +103,13 @@ RateRMS (Volume Flow RateRMS) & L/min & Lưu lượng tuần hoàn của chất 
 
 \subsubsection{Phân nhóm dữ liệu}
 
-Bộ dữ liệu chia làm 4 nhóm theo loại thí nghiệm; số liệu trong Bảng~\ref{tab:skab-stats} do nhóm thống kê trực tiếp từ các file:
+Bộ dữ liệu được chia thành 4 nhóm theo từng loại thí nghiệm; các số liệu trong Bảng~\ref{tab:skab-stats} do nhóm trực tiếp thống kê từ các tệp dữ liệu:
 
 \begin{itemize}
-    \item \textbf{anomaly-free:} 1 file, chế độ vận hành bình thường, \textbf{không có nhãn} -- dùng làm tập huấn luyện chính.
-    \item \textbf{valve1:} 16 file, thí nghiệm đóng van tại \emph{đầu vào} bơm.
-    \item \textbf{valve2:} 4 file, thí nghiệm đóng van tại \emph{đầu ra} của bơm.
-    \item \textbf{other:} 14 file, các loại bất thường khác: rò rỉ/bổ sung chất lỏng, mất cân bằng rotor (đột ngột, tuyến tính, bậc thang, xung Dirac, hàm mũ), tăng lượng nước, xả nước đến cavitation, cấp dòng hai pha, cấp nước nhiệt độ cao.
+    \item \textbf{anomaly-free:} 1 tệp dữ liệu ghi nhận chế độ vận hành bình thường, \textbf{không có nhãn} và đóng vai trò là tập huấn luyện chính.
+    \item \textbf{valve1:} 16 tệp dữ liệu thu thập từ thí nghiệm đóng van tại \emph{đầu vào} của bơm.
+    \item \textbf{valve2:} 4 tệp dữ liệu thu thập từ thí nghiệm đóng van tại \emph{đầu ra} của bơm.
+    \item \textbf{other:} 14 tệp dữ liệu chứa các dạng bất thường khác bao gồm: rò rỉ hoặc bổ sung chất lỏng, mất cân bằng rotor (đột ngột, tuyến tính, bậc thang, xung Dirac, hàm mũ), tăng lượng nước, xả nước gây hiện tượng xâm thực, cấp dòng chảy hai pha và cấp nước nhiệt độ cao.
 \end{itemize}
 
 \begin{table}[H]
@@ -134,31 +134,31 @@ other & 14 & 14.985 & 5.415 & 36,1\% \\
 \label{tab:skab-stats}
 \end{table}
 
-Mỗi file có 3--4 changepoint (bất thường xảy ra theo từng đợt trong một thí nghiệm). Cột \texttt{anomaly} (0/1) là nhãn chính; cột \texttt{changepoint} không sử dụng trong dự án. Lưu ý ngay cả file \emph{anomaly-free} vẫn có một số glitch cảm biến (Voltage tụt về $\approx$1\,V, Current vọt tới $\approx$233\,A khi khởi động bơm) -- các điểm này cần được xem xét trong bước tiền xử lý. Bộ dữ liệu phát hành theo giấy phép GPL v3.0; nguồn Katser và Kozitsin, SKAB, Kaggle, 2020 được ghi nhận trong tài liệu tham khảo.
+Mỗi tệp thí nghiệm bao gồm 3--4 điểm chuyển trạng thái (changepoint), cho thấy các bất thường xảy ra theo từng đợt riêng biệt. Đề tài sử dụng cột \texttt{anomaly} (0/1) làm nhãn chính và bỏ qua cột \texttt{changepoint}. Cần lưu ý rằng ngay cả trong tệp \emph{anomaly-free} vẫn xuất hiện một số nhiễu đột biến của cảm biến khi khởi động bơm (điện áp tụt về $\approx$1\,V, dòng điện tăng vọt tới $\approx$233\,A), đòi hỏi phải được xem xét loại bỏ hoặc làm sạch trong bước tiền xử lý. Bộ dữ liệu được phân phối theo giấy phép GPL v3.0 theo nguồn công bố của Katser và Kozitsin (2020)~\cite{skab,skabrepo}.
 
 \subsection{Chiến lược dữ liệu: huấn luyện, đánh giá và giả lập vận hành}
 
-\subsubsection{Huấn luyện (chỉ dùng dữ liệu bình thường)}
+\subsubsection{Huấn luyện}
 
-Phương pháp phát hiện bất thường được chọn là \textbf{semi-supervised} (chỉ học trên dữ liệu bình thường), đúng bản chất của Isolation Forest khi huấn luyện trên một lớp: mô hình học ``bề mặt'' của chế độ vận hành bình thường, mọi điểm rời xa được xem là bất thường. Tập huấn luyện gồm:
+Hệ thống sử dụng hướng tiếp cận \textbf{semi-supervised} (chỉ học trên dữ liệu bình thường), phù hợp với nguyên lý của Isolation Forest khi huấn luyện một lớp: mô hình học phân phối của chế độ vận hành bình thường và coi các điểm tách biệt khỏi vùng này là bất thường. Tập huấn luyện gồm:
 \begin{itemize}
-    \item Toàn bộ file \texttt{anomaly-free.csv} (9.401 dòng);
-    \item Đoạn đầu \textbf{chưa có bất thường} của các file thí nghiệm (trước changepoint đầu tiên), giúp mô hình thấy thêm biến thiên bình thường ở các điều kiện vận hành khác.
+    \item Toàn bộ tệp \texttt{anomaly-free.csv} (9.401 bản ghi);
+    \item Đoạn đầu \textbf{chưa có bất thường} của các tệp thí nghiệm (trước changepoint đầu tiên), giúp mô hình học thêm các biến thiên bình thường ở nhiều điều kiện vận hành khác nhau.
 \end{itemize}
-Nhãn \texttt{anomaly} \textbf{không} được đưa vào tập huấn luyện và không nằm trong reading gửi lên cloud; nhãn chỉ dùng khi đánh giá.
+Nhãn \texttt{anomaly} \textbf{không} được đưa vào tập huấn luyện và cũng không có mặt trong bản ghi gửi lên cloud; nhãn này chỉ dùng cho bước đánh giá.
 
 \subsubsection{Đánh giá}
 
-Tập đánh giá là phần còn lại của các file thí nghiệm (sau khi cắt đoạn đầu dùng huấn luyện), gộp nhiều file để đủ mẫu bất thường. Chỉ số gồm precision, recall và \gls{f1} so với \textbf{baseline ngưỡng cố định} (cảnh báo khi một kênh vượt ngưỡng thống kê của dữ liệu bình thường). Do tỉ lệ bất thường thực tế thường rất thấp trong khi SKAB chứa $\approx$35\% điểm bất thường (theo thiết kế thí nghiệm), nhóm đánh giá thêm precision/recall riêng cho từng nhóm dữ liệu để tránh ảo tưởng về hiệu quả của mô hình.
+Tập đánh giá bao gồm phần còn lại của các tệp thí nghiệm (sau khi đã tách đoạn đầu cho tập huấn luyện), được tổng hợp từ nhiều kịch bản nhằm đảm bảo độ phủ của các mẫu bất thường. Hiệu năng mô hình được đo lường thông qua các chỉ số Precision, Recall và \gls{f1}, sau đó đối chiếu với \textbf{mô hình baseline dùng ngưỡng cố định} (kích hoạt cảnh báo khi giá trị của một kênh cảm biến vượt khỏi ngưỡng thống kê trên tập bình thường). Do tỷ lệ bất thường trong vận hành thực tế thường rất thấp, trong khi bộ dữ liệu SKAB có tỷ lệ bất thường lên tới $\approx$35\% theo thiết kế thí nghiệm, nhóm tiến hành đánh giá bổ sung Precision và Recall trên từng nhóm dữ liệu riêng biệt nhằm tránh đánh giá quá lạc quan (ảo tưởng hiệu năng) về khả năng phát hiện của mô hình.
 
-\subsubsection{Giả lập vận hành (khi hệ thống chạy thật)}
+\subsubsection{Giả lập vận hành}
 
-Khi demo hệ thống, mỗi file CSV được gán cho một thiết bị ảo (ví dụ \texttt{dev-01} phát một file \texttt{valve1}, \texttt{dev-02} phát một file \texttt{valve2}, \texttt{dev-03} phát một file other); các thiết bị thừa dùng lại file với độ lệch thời gian khác nhau (\texttt{NFR-02}: 10 thiết bị, mỗi thiết bị 1 reading/5 giây). \textbf{Việc trộn lẫn các file ở giai đoạn vận hành là hợp lý} vì:
+Khi chạy demo hệ thống, mỗi tệp CSV được gán cho một thiết bị ảo (ví dụ \texttt{dev-01} phát tệp nhóm \texttt{valve1}, \texttt{dev-02} phát tệp nhóm \texttt{valve2}, \texttt{dev-03} phát tệp nhóm \texttt{other}); các thiết bị còn lại dùng lại các tệp này với độ lệch thời gian khác nhau (\texttt{NFR-02}: 10 thiết bị, mỗi thiết bị gửi 1 bản ghi mỗi 5 giây). \textbf{Việc kết hợp nhiều tệp ở giai đoạn vận hành là hợp lý} vì:
 
 \begin{itemize}
-    \item Isolation Forest chấm điểm \emph{từng reading độc lập} (point anomaly, không phụ thuộc trạng thái trước đó), nên thứ tự hay nguồn của các reading không làm sai lệch kết quả chấm điểm;
-    \item Mục đích của việc trộn chỉ là \textbf{tạo dòng dữ liệu đầu vào đa dạng} để demo hành vi của hệ thống (cảnh báo, dashboard) mà không cần đợi trình tự gốc phát sinh;
-    \item Ngược lại, việc trộn \textbf{không áp dụng cho đánh giá chất lượng mô hình}: đánh giá phải chạy trên dữ liệu gốc, đúng trình tự, để kết quả so sánh được với các công bố trên leaderboard của SKAB.
+    \item Isolation Forest chấm điểm \emph{từng bản ghi độc lập} (point anomaly, không phụ thuộc trạng thái trước đó), nên thứ tự hay nguồn của các bản ghi không ảnh hưởng đến kết quả chấm điểm;
+    \item Mục đích của việc kết hợp này chỉ nhằm \textbf{tạo luồng dữ liệu đầu vào phong phú} để kiểm thử hành vi hệ thống (cảnh báo, dashboard) mà không cần chờ diễn biến theo trình tự gốc;
+    \item Ngược lại, việc trộn dữ liệu \textbf{không áp dụng cho đánh giá chất lượng mô hình}: quá trình đánh giá phải chạy đúng trình tự trên dữ liệu gốc để có thể so sánh với các kết quả trên leaderboard của SKAB.
 \end{itemize}
 
-Nói cách khác, tồn tại hai chế độ chạy phân biệt: \emph{chế độ đánh giá} (phát lại đúng file, đo chỉ số) và \emph{chế độ demo} (trộn nhiều thiết bị, quan sát hành vi). Cả hai đều dùng chung pipeline và mô hình đã huấn luyện.
+Như vậy, hệ thống phân tách rõ hai chế độ: \emph{chế độ đánh giá} (phát lại đúng tệp gốc để đo chỉ số) và \emph{chế độ demo} (vận hành đồng thời nhiều thiết bị để quan sát hành vi). Cả hai đều dùng chung pipeline và mô hình đã huấn luyện.
