@@ -81,6 +81,14 @@ resource "aws_iot_policy_attachment" "device" {
   target = aws_iot_certificate.device[each.key].arn
 }
 
+# Bind each certificate to its thing so destroy detaches them in order.
+resource "aws_iot_thing_principal_attachment" "device" {
+  for_each = toset(var.device_ids)
+
+  thing     = aws_iot_thing.device[each.key].name
+  principal = aws_iot_certificate.device[each.key].arn
+}
+
 # Write certificates out to simulator/certs/<device>/ for the simulator (3 files)
 resource "local_file" "cert" {
   for_each = toset(var.device_ids)
