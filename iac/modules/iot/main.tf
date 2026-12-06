@@ -81,6 +81,14 @@ resource "aws_iot_policy_attachment" "device" {
   target = aws_iot_certificate.device[each.key].arn
 }
 
+# Bind each certificate to its thing so destroy detaches them in order.
+resource "aws_iot_thing_principal_attachment" "device" {
+  for_each = toset(var.device_ids)
+
+  thing     = aws_iot_thing.device[each.key].name
+  principal = aws_iot_certificate.device[each.key].arn
+}
+
 # Write certificates out to simulator/certs/<device>/ for the simulator (3 files)
 resource "local_file" "cert" {
   for_each = toset(var.device_ids)
@@ -102,6 +110,37 @@ resource "local_file" "ca" {
 
   content  = data.http.amazon_root_ca1.response_body
   filename = "${path.module}/../../../simulator/certs/${each.key}/AmazonRootCA1.pem"
+}
+
+# ---------------------------------------------------------------- CloudWatch logging
+
+resource "aws_iam_role" "iot_logging" {
+  name = "skab-iot-logging-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "iot.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "iot_logging" {
+  role       = aws_iam_role.iot_logging.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSIoTLogging"
+}
+
+resource "aws_iot_logging_options" "this" {
+  default_log_level = "WARN"
+  role_arn          = aws_iam_role.iot_logging.arn
+
+  depends_on = [aws_iam_role_policy_attachment.iot_logging]
 }
 
 # ---------------------------------------------------------------- Data sources

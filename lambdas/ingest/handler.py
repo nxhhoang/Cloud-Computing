@@ -256,19 +256,22 @@ def handler(event, context):
         bundle = _load_model()
         score, label = score_reading(event, bundle)
 
-        # 4. Persist the reading with a TTL
+        # 4. Persist the reading with a TTL; sent_at is optional metadata
+        #    used for latency measurements
         metrics_ddb = {k: _to_decimal(v) for k, v in event["metrics"].items()}
+        item = {
+            "device_id": device_id,
+            "ts": ts,
+            "metrics": metrics_ddb,
+            "score": _to_decimal(round(score, 4)),
+            "label": label,
+            "ttl": int(time.time()) + TTL_DAYS * 86400,
+        }
+        if isinstance(event.get("sent_at"), str):
+            item["sent_at"] = event["sent_at"]
+
         table_readings = dynamodb.Table(TABLE_READINGS)
-        table_readings.put_item(
-            Item={
-                "device_id": device_id,
-                "ts": ts,
-                "metrics": metrics_ddb,
-                "score": _to_decimal(round(score, 4)),
-                "label": label,
-                "ttl": int(time.time()) + TTL_DAYS * 86400,
-            }
-        )
+        table_readings.put_item(Item=item)
 
         # Upsert device status for the dashboard
         table_devices = dynamodb.Table(TABLE_DEVICES)

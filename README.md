@@ -41,7 +41,7 @@ make simulate
 ```
 
 Mở dashboard URL (terraform output) và đăng ký email cảnh báo qua SNS subscription
-(xem [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) chi tiết từng bước).
+(các bước kiểm chứng chi tiết xem [docs/CHECKLIST.md](docs/CHECKLIST.md)).
 
 ## Dataset
 
@@ -65,13 +65,11 @@ Kaggle, 2020, DOI `10.34740/KAGGLE/DSV/1693952`. Chi tiết xem
 | `make deploy` | sync dashboard tĩnh lên S3 |
 | `make simulate` | chạy các thiết bị ảo phát lại SKAB |
 | `make logs` | tail log hàm ingest qua CloudWatch |
-| `make test` | pytest cho cả 3 hàm Lambda |
+| `make test` | pytest cho các hàm lambda |
 | `make clean` | xóa artifact cục bộ |
 
 ## Documentation
 
-- [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md): từ con số 0 đến demo hoàn chỉnh
 - [docs/API.md](docs/API.md): đặc tả REST API
 - [docs/CHECKLIST.md](docs/CHECKLIST.md): checklist nghiệm thu
-- [docs/DECISIONS.md](docs/DECISIONS.md): quyết định kỹ thuật
 - [report/](report/): báo cáo thiết kế chi tiết (yêu cầu, kiến trúc, diagrams)

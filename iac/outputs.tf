@@ -23,6 +23,16 @@ output "model_bucket" {
   value       = module.storage.model_bucket
 }
 
+output "raw_bucket" {
+  description = "Bucket holding raw readings and quarantine data"
+  value       = module.storage.raw_bucket
+}
+
+output "dashboard_bucket" {
+  description = "Bucket serving the static dashboard website"
+  value       = module.storage.dashboard_bucket
+}
+
 output "ingest_dlq_url" {
   description = "SQS DLQ of the ingest function: inspect when readings keep failing"
   value       = module.lambda.ingest_dlq_url

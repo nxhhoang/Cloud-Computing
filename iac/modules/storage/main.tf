@@ -100,24 +100,61 @@ resource "aws_s3_bucket" "dashboard" {
   force_destroy = true
 }
 
+# Keep the bucket private; CloudFront OAC below is the only reader.
 resource "aws_s3_bucket_public_access_block" "dashboard" {
   bucket = aws_s3_bucket.dashboard.id
 
-  # S3 website hosting requires public-read for static pages (read-only API, no secrets)
-  block_public_acls       = false
-  block_public_policy     = false
-  ignore_public_acls      = false
-  restrict_public_buckets = false
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_website_configuration" "dashboard" {
-  bucket = aws_s3_bucket.dashboard.id
+resource "aws_cloudfront_origin_access_control" "dashboard" {
+  name                              = "skab-dashboard-oac"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
 
-  index_document {
-    suffix = "index.html"
+data "aws_cloudfront_cache_policy" "optimized" {
+  name = "Managed-CachingOptimized"
+}
+
+resource "aws_cloudfront_distribution" "dashboard" {
+  enabled             = true
+  default_root_object = "index.html"
+  price_class         = "PriceClass_All"
+  comment             = "skab-dashboard"
+  wait_for_deployment = false
+
+  origin {
+    domain_name              = aws_s3_bucket.dashboard.bucket_regional_domain_name
+    origin_id                = "dashboard-s3"
+    origin_access_control_id = aws_cloudfront_origin_access_control.dashboard.id
+  }
+
+  default_cache_behavior {
+    target_origin_id       = "dashboard-s3"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+    compress               = true
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
   }
 }
 
+# Only this CloudFront distribution may read objects; the bucket stays private.
 resource "aws_s3_bucket_policy" "dashboard" {
   bucket = aws_s3_bucket.dashboard.id
 
@@ -125,11 +162,18 @@ resource "aws_s3_bucket_policy" "dashboard" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "PublicReadWebsite"
-        Effect    = "Allow"
-        Principal = "*"
-        Action    = "s3:GetObject"
-        Resource  = "${aws_s3_bucket.dashboard.arn}/*"
+        Sid    = "AllowCloudFrontOAC"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.dashboard.arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.dashboard.arn
+          }
+        }
       }
     ]
   })
@@ -179,6 +223,6 @@ output "dashboard_bucket" {
 }
 
 output "dashboard_url" {
-  description = "Website endpoint of the dashboard"
-  value       = "http://${aws_s3_bucket_website_configuration.dashboard.website_endpoint}"
+  description = "CloudFront HTTPS URL of the dashboard"
+  value       = "https://${aws_cloudfront_distribution.dashboard.domain_name}"
 }

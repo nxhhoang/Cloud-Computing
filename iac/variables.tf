@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region to deploy into"
   type        = string
-  default     = "ap-southeast-1"
+  default     = "ap-southeast-2"
 }
 
 variable "suffix" {
@@ -30,7 +30,10 @@ variable "sim_interval_seconds" {
 variable "device_ids" {
   description = "Virtual device list: each device gets its own IoT thing + certificate"
   type        = list(string)
-  default     = ["dev-01", "dev-02", "dev-03"]
+  default = [
+    "dev-01", "dev-02", "dev-03", "dev-04", "dev-05",
+    "dev-06", "dev-07", "dev-08", "dev-09", "dev-10",
+  ]
 }
 
 variable "api_stage" {

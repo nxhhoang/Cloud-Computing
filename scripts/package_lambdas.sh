@@ -44,11 +44,18 @@ for fn in "${FUNCS[@]}"; do
         --platform manylinux2014_x86_64 \
         --implementation cp \
         --python-version "$PYTHON_VERSION" \
-        --only-binary=:all:
+        --only-binary=:all: \
+        --no-compile
     fi
   fi
 
-  echo "OK: $build"
+# Drop bytecode caches shipped/created inside the package. Keep the
+# libraries' own test modules: numpy imports numpy._core.tests at runtime,
+# so deleting "tests" directories breaks the Lambda on cold start.
+find "$build" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+find "$build" -name '*.pyc' -delete 2>/dev/null || true
+
+echo "OK: $build"
 done
 
 echo "Done. Next: make infra (Terraform will zip the .build directories)"

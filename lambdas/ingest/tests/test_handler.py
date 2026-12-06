@@ -201,10 +201,23 @@ def test_handler_valid_normal_reading(fake_aws, monkeypatch):
     assert item["device_id"] == "dev-01"
     assert item["label"] == "normal"
     assert "ttl" in item
+    assert "sent_at" not in item
     assert tables["devices"].updates[0] == {"device_id": "dev-01"}
     # normal reading: no anomalies table write, no email
     assert not tables["anomalies"].items
     assert not sns.published
+
+
+def test_handler_stores_sent_at_when_present(fake_aws, monkeypatch):
+    """sent_at is optional latency metadata: stored when present, ignored when not."""
+    s3, sns, tables = fake_aws
+    monkeypatch.setattr(handler, "_MODEL", make_bundle())
+
+    reading = json.loads(json.dumps(VALID))
+    reading["sent_at"] = "2026-10-09T10:00:00.123Z"
+    handler.handler(reading, None)
+
+    assert tables["readings"].items[0]["sent_at"] == "2026-10-09T10:00:00.123Z"
 
 
 def test_handler_anomaly_sends_alert(fake_aws, monkeypatch):

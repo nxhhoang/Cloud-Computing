@@ -1,2 +1,6 @@
 paho-mqtt>=2.0
 PyYAML>=6.0
+# The payload contract test imports lambdas/ingest/handler, which needs these
+# at module level (boto3 for AWS clients, numpy for feature vectors).
+boto3>=1.34
+numpy>=1.26

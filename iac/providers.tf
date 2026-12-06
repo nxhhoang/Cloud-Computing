@@ -29,7 +29,7 @@ terraform {
   # backend "s3" {
   #   bucket       = "skab-tfstate-<suffix>"
   #   key          = "skab-anomaly/terraform.tfstate"
-  #   region       = "ap-southeast-1"
+  #   region       = "ap-southeast-2"
   #   use_lockfile = true
   # }
 }

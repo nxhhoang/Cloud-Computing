@@ -60,22 +60,22 @@ resource "aws_iam_role_policy" "ingest" {
         ]
       },
       {
-        Sid       = "S3ModelRead"
-        Effect    = "Allow"
-        Action    = ["s3:GetObject"]
-        Resources = ["arn:aws:s3:::${var.model_bucket}/*"]
+        Sid      = "S3ModelRead"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::${var.model_bucket}/*"]
       },
       {
-        Sid       = "SNSPublishAlert"
-        Effect    = "Allow"
-        Action    = ["sns:Publish"]
-        Resources = [var.alert_topic_arn]
+        Sid      = "SNSPublishAlert"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = [var.alert_topic_arn]
       },
       {
-        Sid       = "SQSFailureDestination"
-        Effect    = "Allow"
-        Action    = ["sqs:SendMessage"]
-        Resources = [aws_sqs_queue.ingest_dlq.arn]
+        Sid      = "SQSFailureDestination"
+        Effect   = "Allow"
+        Action   = ["sqs:SendMessage"]
+        Resource = [aws_sqs_queue.ingest_dlq.arn]
       },
     ]
   })
@@ -130,6 +130,15 @@ data "archive_file" "query" {
   excludes    = ["__pycache__"]
 }
 
+# Direct Lambda uploads are capped at ~70MB; the ingest package (sklearn)
+# is larger, so upload it to S3 and deploy from there.
+resource "aws_s3_object" "ingest_package" {
+  bucket      = var.model_bucket
+  key         = "lambda/ingest.zip"
+  source      = data.archive_file.ingest.output_path
+  source_hash = data.archive_file.ingest.output_base64sha256
+}
+
 locals {
   runtime = "python3.12"
 }
@@ -142,7 +151,8 @@ resource "aws_lambda_function" "ingest" {
   runtime       = local.runtime
   handler       = "handler.handler"
 
-  filename         = data.archive_file.ingest.output_path
+  s3_bucket        = var.model_bucket
+  s3_key           = aws_s3_object.ingest_package.key
   source_code_hash = data.archive_file.ingest.output_base64sha256
 
   # sklearn plus the model load on cold start need memory and time
@@ -200,6 +210,88 @@ resource "aws_lambda_function" "query" {
   }
 
   depends_on = [aws_iam_role_policy_attachment.query_logs]
+}
+
+# ---------------------------------------------------------------- Monitoring
+
+data "aws_region" "current" {}
+
+# Lambda creates this log group implicitly on first invocation; managing it
+# here lets the metric filter below reference it and sets retention.
+resource "aws_cloudwatch_log_group" "ingest" {
+  name              = "/aws/lambda/${aws_lambda_function.ingest.function_name}"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_metric_filter" "invalid_reading" {
+  name           = "ingest-invalid-reading"
+  log_group_name = aws_cloudwatch_log_group.ingest.name
+  pattern        = "\"Invalid reading\""
+
+  metric_transformation {
+    name          = "InvalidReadings"
+    namespace     = "SKAB/Ingest"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "invalid_reading" {
+  alarm_name          = "ingest-invalid-readings"
+  alarm_description   = "More than 5 invalid readings in 5 minutes"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "InvalidReadings"
+  namespace           = "SKAB/Ingest"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 5
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+}
+
+resource "aws_cloudwatch_dashboard" "overview" {
+  dashboard_name = "skab-anomaly-overview"
+
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Lambda invocations and errors"
+          region = data.aws_region.current.name
+          stat   = "Sum"
+          period = 300
+          metrics = [
+            ["AWS/Lambda", "Invocations", "FunctionName", "ingest"],
+            [".", "Errors", ".", "."],
+            ["AWS/Lambda", "Invocations", "FunctionName", "query"],
+            [".", "Errors", ".", "."],
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Invalid readings"
+          region = data.aws_region.current.name
+          stat   = "Sum"
+          period = 300
+          metrics = [
+            ["SKAB/Ingest", "InvalidReadings"],
+          ]
+        }
+      },
+    ]
+  })
 }
 
 # ---------------------------------------------------------------- Variables / Outputs
