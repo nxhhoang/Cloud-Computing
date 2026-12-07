@@ -2,15 +2,15 @@
 
 \subsection{Kiến trúc tổng thể}
 
-Hệ thống theo phong cách \textbf{event-driven serverless}: không có một đơn vị triển khai ứng dụng truyền thống; mỗi bước xử lý là một dịch vụ managed của AWS được nối với nhau bằng sự kiện (message MQTT, invocation, object event, lịch trình). Cách tiếp cận này phù hợp driving characteristics của đề tài:
+Hệ thống được xây dựng theo kiến trúc \textbf{event-driven serverless}: không tồn tại một đơn vị triển khai ứng dụng nguyên khối truyền thống, mà mỗi bước xử lý là một dịch vụ managed của AWS kết nối với nhau thông qua sự kiện (bản tin MQTT, lời gọi hàm, sự kiện đối tượng S3 và lịch trình). Hướng tiếp cận này phù hợp với các yếu tố định hướng (driving characteristics) của đề tài:
 
 \begin{itemize}
-    \item \textbf{Elasticity:} tải giả lập (2 reading/giây) và cả tải lớn hơn nhiều đều được IoT Core và Lambda tự co giãn, không cần cấu hình máy chủ.
-    \item \textbf{Chi phí:} toàn bộ dịch vụ tính phí theo mức dùng; khi không chạy demo, chi phí gần bằng 0 (chỉ lưu trữ S3).
-    \item \textbf{Khả năng vận hành:} không cần vá hệ điều hành, không quản lý máy chủ ảo; mọi thành phần đều có log/metric trên CloudWatch.
+    \item \textbf{Khả năng co giãn (Elasticity):} Tải giả lập (2 bản ghi/giây) lẫn mức tải cao hơn nhiều đều được IoT Core và Lambda tự động co giãn mà không cần cấu hình máy chủ.
+    \item \textbf{Chi phí:} Toàn bộ dịch vụ tính phí theo mức sử dụng; trong thời gian không chạy demo, chi phí gần như bằng 0 (chỉ phát sinh phí lưu trữ S3).
+    \item \textbf{Khả năng vận hành:} Loại bỏ hoàn toàn việc quản lý máy chủ ảo hay cập nhật bản vá hệ điều hành; mọi thành phần đều tích hợp sẵn log và metric trên CloudWatch.
 \end{itemize}
 
-Đổi lại, kiến trúc phân tán có hai điểm yếu cần thiết kế cẩn thận. Thứ nhất là \emph{độ trễ chuỗi}, vì mỗi dịch vụ thêm vào là thêm một bước nhảy. Nhóm kiểm soát điều này bằng mục tiêu \texttt{NFR-01} (10 giây end-to-end). Thứ hai là \emph{xử lý lỗi phân tán}: một thành phần lỗi không được làm đứt cả pipeline. Phần này được giải quyết bằng retry của AWS SDK, cách ly (quarantine) các reading sai định dạng, và on-failure destination của Lambda (\texttt{NFR-07}).
+Đổi lại, kiến trúc phân tán tồn tại hai nhược điểm cần cân nhắc kỹ khi thiết kế. Thứ nhất là \emph{độ trễ chuỗi}, do mỗi dịch vụ trung gian sẽ tạo thêm một bước chuyển tiếp; nhóm kiểm soát yếu tố này bằng chỉ tiêu \texttt{NFR-01} (tối đa 10 giây end-to-end). Thứ hai là \emph{xử lý lỗi phân tán}, yêu cầu lỗi tại một thành phần không làm gián đoạn toàn bộ pipeline; điều này được giải quyết nhờ cơ chế retry của AWS SDK, cách ly (\texttt{quarantine}) các bản ghi sai định dạng và cấu hình on-failure destination của Lambda (\texttt{NFR-07}).
 
 \begin{figure}[H]
     \centering
@@ -19,7 +19,7 @@ Hệ thống theo phong cách \textbf{event-driven serverless}: không có một
     \label{fig:arch-component}
 \end{figure}
 
-Sơ đồ~\ref{fig:arch-component} thể hiện \textbf{luồng thời gian thực} từ Simulator qua IoT Core, IoT Rule, Lambda ingest đến DynamoDB, S3, SNS rồi ra API Gateway và dashboard; mô hình ban đầu do nhà phát triển huấn luyện offline và tải lên bucket model. IAM cung cấp quyền cho mọi thành phần; CloudWatch thu log và metric của toàn hệ thống.
+Hình~\ref{fig:arch-component} mô tả \textbf{luồng xử lý thời gian thực} từ Simulator qua IoT Core, IoT Rule, hàm Lambda ingest tới DynamoDB, S3, SNS và hiển thị qua API Gateway lên dashboard. Song song đó, mô hình ban đầu được nhà phát triển huấn luyện offline và tải lên S3 bucket mô hình; IAM quản lý phân quyền cho toàn bộ thành phần, còn CloudWatch đảm nhiệm thu thập log và metric của hệ thống.
 
 \subsection{Mô hình dữ liệu}
 
@@ -30,15 +30,15 @@ Sơ đồ~\ref{fig:arch-component} thể hiện \textbf{luồng thời gian th�
     \label{fig:arch-erd}
 \end{figure}
 
-Dữ liệu gần đây nằm trong DynamoDB, gồm ba bảng với khóa thiết kế theo mẫu truy cập của dashboard:
+Theo Hình~\ref{fig:arch-erd}, dữ liệu gần đây được lưu trong DynamoDB thông qua ba bảng với thiết kế khóa bám sát mẫu truy cập của dashboard:
 
 \begin{itemize}
-    \item \texttt{readings}: partition key là \texttt{device\_id}, sort key là \texttt{ts}. Các thuộc tính gồm \texttt{metrics} (map 8 kênh), \texttt{score}, \texttt{label} và \texttt{ttl}. TTL tự xóa item quá hạn (mặc định 7 ngày), nên bảng chỉ giữ ``dữ liệu gần đây'' như yêu cầu FR-04.
-    \item \texttt{anomalies}: dùng cùng khóa với \texttt{readings}, lưu sự kiện bất thường kèm điểm số và snapshot metrics (FR-06).
-    \item \texttt{devices}: partition key là \texttt{device\_id}. Bảng theo dõi \texttt{last\_seen} và \texttt{status} (online/stale) để dashboard hiển thị trạng thái từng thiết bị (FR-09).
+    \item \texttt{readings}: Có partition key là \texttt{device\_id} và sort key là \texttt{ts}. Các thuộc tính gồm \texttt{metrics} (map 8 kênh cảm biến), \texttt{score}, \texttt{label} và \texttt{ttl}. Cơ chế TTL tự động xóa các bản ghi quá hạn (mặc định 7 ngày), giúp bảng chỉ lưu giữ ``dữ liệu gần đây'' theo yêu cầu \texttt{FR-04}.
+    \item \texttt{anomalies}: Dùng chung cấu trúc khóa với \texttt{readings}, lưu lại các sự kiện bất thường kèm điểm số và ảnh chụp giá trị cảm biến (snapshot metrics) tại thời điểm đó (\texttt{FR-06}).
+    \item \texttt{devices}: Có partition key là \texttt{device\_id}, theo dõi thời điểm hoạt động cuối (\texttt{last\_seen}), trạng thái (\texttt{status}: online/stale) và danh sách kênh (\texttt{channels}) để dashboard hiển thị tình trạng từng thiết bị (\texttt{FR-09}).
 \end{itemize}
 
-Dữ liệu thô (data lake) và mô hình nằm trên S3. Bucket \emph{raw} lưu mọi reading JSON theo key \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/\{ts\}.json}, cùng prefix \texttt{quarantine/} cho các reading sai định dạng. Bucket \emph{model} lưu \texttt{model-\{version\}.joblib} kèm metadata JSON (chỉ số F1, ngày huấn luyện, phạm vi chuẩn hóa). Tách hai bucket cho phép áp vòng đời riêng cho từng loại: raw được giữ lâu và chuyển storage class bằng lifecycle policy, còn model bật versioning để rollback khi cần.
+Dữ liệu thô (data lake) và mô hình học máy được lưu trên Amazon S3. Bucket \emph{raw} lưu mọi bản tin JSON theo khóa \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/\{ts\}.json}, cùng thư mục tiền tố \texttt{quarantine/} dành riêng cho các bản ghi sai định dạng. Bucket \emph{model} lưu tệp \texttt{model-\{version\}.joblib} kèm tệp metadata JSON (chỉ số F1, ngày huấn luyện, phạm vi chuẩn hóa). Việc phân tách hai bucket giúp áp dụng cơ chế quản lý vòng đời riêng biệt: dữ liệu thô được lưu giữ dài hạn và chuyển đổi storage class bằng lifecycle policy, còn bucket mô hình bật tính năng versioning để dễ dàng rollback khi cần.
 
 \subsection{Các luồng chính}
 
@@ -52,12 +52,12 @@ Dữ liệu thô (data lake) và mô hình nằm trên S3. Bucket \emph{raw} lư
 \end{figure}
 
 \begin{enumerate}
-    \item Simulator kết nối endpoint IoT Core bằng MQTT qua TLS với chứng chỉ X.509 của thiết bị, publish reading JSON lên topic \texttt{device/\{id\}/reading} (FR-01).
-    \item IoT Rule khớp topic bằng \texttt{SELECT * FROM 'device/+/reading'}, invoke Lambda ingest với message là event (FR-02).
-    \item Lambda kiểm tra schema: đủ \texttt{device\_id}, \texttt{ts} ISO-8601, 8 kênh là số (FR-03). Reading hợp lệ đi tiếp; reading sai được ghi log và lưu vào prefix \texttt{quarantine/} trên S3.
-    \item Lambda lưu bản thô của mọi reading hợp lệ lên S3 (FR-04), nạp mô hình \texttt{.joblib} từ bucket model ở lần gọi đầu (cold start) và cache trong biến toàn cục của container.
-    \item Lambda tính điểm bất thường bằng Isolation Forest kết hợp luật ngưỡng, gán nhãn normal/anomaly (FR-05), PutItem vào bảng \texttt{readings} (FR-04).
-    \item Nếu anomalous: PutItem vào bảng \texttt{anomalies} (FR-06) và publish thông điệp \{device, ts, score\} vào topic SNS (FR-07); SNS push email cảnh báo tới người vận hành đã subscribe.
+    \item Simulator kết nối tới endpoint của IoT Core bằng MQTT qua TLS với chứng chỉ X.509 của thiết bị, sau đó publish bản tin JSON lên topic \texttt{device/\{id\}/reading} (\texttt{FR-01}).
+    \item IoT Rule lọc bản tin theo mẫu \texttt{SELECT * FROM 'device/+/reading'} và kích hoạt hàm Lambda ingest với payload bản tin làm sự kiện đầu vào (\texttt{FR-02}).
+    \item Lambda kiểm tra tính hợp lệ của schema: đầy đủ \texttt{device\_id}, \texttt{ts} theo chuẩn ISO-8601 và giá trị số của 8 kênh cảm biến (\texttt{FR-03}). Bản ghi hợp lệ tiếp tục được xử lý; bản ghi sai định dạng sẽ được ghi log và lưu vào thư mục tiền tố \texttt{quarantine/} trên S3.
+    \item Lambda lưu bản thô của mọi bản ghi hợp lệ lên S3 (\texttt{FR-04}), đồng thời nạp tệp mô hình \texttt{.joblib} từ bucket mô hình ở lần chạy đầu tiên (cold start) và lưu cache trong biến toàn cục của container.
+    \item Lambda tính điểm bất thường bằng Isolation Forest kết hợp luật ngưỡng, gán nhãn bình thường hoặc bất thường (\texttt{FR-05}), rồi lưu kết quả vào bảng \texttt{readings} (\texttt{FR-04}).
+    \item Nếu phát hiện bất thường: ghi sự kiện vào bảng \texttt{anomalies} (\texttt{FR-06}) và gửi thông điệp \texttt{\{device, ts, score\}} lên topic SNS (\texttt{FR-07}); dịch vụ SNS gửi email cảnh báo tới người vận hành đã đăng ký.
 \end{enumerate}
 
 \subsubsection{Dashboard truy vấn dữ liệu}
@@ -69,12 +69,14 @@ Dữ liệu thô (data lake) và mô hình nằm trên S3. Bucket \emph{raw} lư
     \label{fig:seq-dashboard}
 \end{figure}
 
+Quy trình truy vấn và hiển thị dữ liệu trên giao diện dashboard được minh họa trong Hình~\ref{fig:seq-dashboard} bao gồm 5 bước tuần tự như sau:
+
 \begin{enumerate}
-    \item Trình duyệt tải giao diện tĩnh (HTML/JS + Chart.js) từ S3 website hosting (hoặc qua CloudFront) (FR-09).
-    \item Ứng dụng web gọi \texttt{GET /devices} lấy danh sách thiết bị và trạng thái; tiếp tục gọi \texttt{GET /devices/\{id\}/readings?from\&to} cho thiết bị đang chọn.
-    \item API Gateway kiểm tra route/CORS, chuyển request tới Lambda query dưới dạng proxy event (FR-08).
-    \item Lambda query thực hiện \texttt{Query} DynamoDB theo partition key và khoảng sort key, trả danh sách reading kèm \texttt{label} và \texttt{score} dạng JSON.
-    \item Giao diện vẽ biểu đồ từng kênh cảm biến, tô đậm điểm \texttt{label=anomaly}; gọi \texttt{GET /devices/\{id\}/anomalies} để hiển thị danh sách bất thường gần đây và tự làm mới theo chu kỳ.
+    \item Trình duyệt tải mã nguồn giao diện web tĩnh (HTML/JS kết hợp thư viện Chart.js) từ dịch vụ lưu trữ trang tĩnh thông qua CloudFront (\texttt{FR-09}).
+    \item Ứng dụng web gửi yêu cầu \texttt{GET /devices} để lấy danh sách các thiết bị cùng trạng thái hoạt động hiện tại; sau đó tiếp tục gọi \texttt{GET /devices/\{id\}/readings?from\&to} để truy xuất chuỗi dữ liệu lịch sử của thiết bị đang được chọn.
+    \item Amazon API Gateway kiểm tra định tuyến và chính sách CORS, sau đó chuyển tiếp yêu cầu tới hàm Lambda truy vấn dưới dạng sự kiện proxy (\texttt{FR-08}).
+    \item Hàm Lambda query thực hiện truy vấn bảng dữ liệu trên DynamoDB dựa trên khóa phân vùng (partition key) và khoảng thời gian của khóa sắp xếp (sort key), rồi trả về danh sách các bản ghi cảm biến kèm theo nhãn phân loại và điểm số bất thường ở định dạng JSON.
+    \item Giao diện web trực quan hóa dữ liệu của từng kênh cảm biến lên biểu đồ và làm nổi bật các điểm có nhãn bất thường (\texttt{label=anomaly}); đồng thời gọi API \texttt{GET /devices/\{id\}/anomalies} để hiển thị danh sách các sự cố bất thường gần đây và tự động làm mới dữ liệu theo chu kỳ định sẵn.
 \end{enumerate}
 
 \subsection{Góc nhìn triển khai}
@@ -95,23 +97,23 @@ Hình~\ref{fig:arch-deployment} thể hiện hai vùng triển khai: \textbf{má
 \hline
 \textbf{Dịch vụ} & \textbf{Loại} & \textbf{Vai trò trong hệ thống} \\
 \hline
-IoT Core & Managed & Endpoint MQTT, thing + chứng chỉ X.509, IoT Rule SQL. \\
+IoT Core & Managed & Cung cấp endpoint MQTT, quản lý IoT Thing cùng chứng chỉ X.509 và lọc bản tin bằng IoT Rule SQL. \\
 \hline
-Lambda (ingest) & FaaS & Kiểm tra định dạng, chấm điểm, ghi DynamoDB/S3, publish SNS. \\
+Lambda (ingest) & FaaS & Kiểm tra định dạng, chấm điểm bất thường, ghi dữ liệu vào DynamoDB/S3 và gửi thông báo tới SNS. \\
 \hline
-Lambda (query) & FaaS & Xử lý REST API đọc dữ liệu cho dashboard. \\
+Lambda (query) & FaaS & Xử lý các yêu cầu REST API để đọc dữ liệu phục vụ dashboard. \\
 \hline
-DynamoDB & NoSQL & Ba bảng readings, anomalies, devices (chế độ on-demand). \\
+DynamoDB & NoSQL & Lưu trữ dữ liệu qua ba bảng \texttt{readings}, \texttt{anomalies}, \texttt{devices} (chế độ on-demand). \\
 \hline
-S3 & Object storage & Bucket raw (data lake + quarantine), bucket model (versioning), bucket dashboard (static hosting). \\
+S3 & Object storage & Gồm bucket \texttt{raw} (data lake và \texttt{quarantine}), bucket \texttt{model} (có versioning) và bucket \texttt{dashboard} (static hosting). \\
 \hline
-SNS & Pub/sub & Topic \texttt{anomaly-alerts} gửi email cảnh báo. \\
+SNS & Pub/sub & Quản lý topic \texttt{anomaly-alerts} để gửi email cảnh báo tới người vận hành. \\
 \hline
-API Gateway & API managed & REST API, CORS, throttle; tích hợp Lambda proxy. \\
+API Gateway & API managed & Cung cấp REST API, hỗ trợ CORS, throttling và tích hợp Lambda proxy. \\
 \hline
-CloudWatch & Giám sát & Log group từng hàm, metric, alarm; budget alert qua SNS. \\
+CloudWatch & Giám sát & Lưu trữ log group của từng hàm, theo dõi metric, alarm và gửi cảnh báo ngân sách qua SNS. \\
 \hline
-IAM & Bảo mật & Role theo least privilege cho từng Lambda, policy cho từng thiết bị IoT. \\
+IAM & Bảo mật & Thiết lập role theo nguyên tắc least privilege cho từng hàm Lambda và policy cho từng thiết bị IoT. \\
 \hline
 \end{tabular}
 \caption{Các tài nguyên AWS của hệ thống}
@@ -120,7 +122,7 @@ IAM & Bảo mật & Role theo least privilege cho từng Lambda, policy cho từ
 
 \subsection{Thiết kế API}
 
-Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query xử lý; dữ liệu trả về dạng JSON, thời gian theo chuẩn ISO-8601 UTC và có phân trang bằng con trỏ \texttt{next\_token} (tối đa 200 item/lần). Các endpoint chính:
+Toàn bộ giao diện REST API của hệ thống được cung cấp thông qua Amazon API Gateway và xử lý bởi hàm Lambda truy vấn (query). Dữ liệu phản hồi tuân theo định dạng JSON, sử dụng chuẩn thời gian ISO-8601 UTC và hỗ trợ phân trang dựa trên con trỏ \texttt{next\_token} (tối đa 200 bản ghi mỗi lần truy vấn). Bảng~\ref{tab:api-summary} tổng hợp các endpoint chính của hệ thống:
 
 \begin{table}[H]
 \centering
@@ -129,24 +131,25 @@ Toàn bộ REST API của hệ thống do API Gateway expose và Lambda query x�
 \hline
 \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\
 \hline
-\texttt{GET} & \texttt{/devices} & Danh sách thiết bị kèm trạng thái (online/stale) và last reading. \\
+\texttt{GET} & \texttt{/devices} & Trả về danh sách các thiết bị kèm trạng thái hoạt động (online/stale) và bản ghi gần nhất. \\
 \hline
-\texttt{GET} & \texttt{/devices/\{id\}/readings/latest} & Reading mới nhất của một thiết bị. \\
+\texttt{GET} & \texttt{/devices/\{id\}/readings/latest} & Truy xuất bản ghi cảm biến mới nhất của một thiết bị cụ thể. \\
 \hline
-\texttt{GET} & \texttt{/devices/\{id\}/readings} & Lịch sử reading theo khoảng thời gian \texttt{from}, \texttt{to}, có phân trang \texttt{limit}/\texttt{next}. \\
+\texttt{GET} & \texttt{/devices/\{id\}/readings} & Truy vấn lịch sử bản ghi cảm biến trong khoảng thời gian \texttt{from} đến \texttt{to}, hỗ trợ phân trang qua \texttt{limit} và \texttt{next\_token}. \\
 \hline
-\texttt{GET} & \texttt{/devices/\{id\}/anomalies} & Danh sách sự kiện bất thường theo khoảng thời gian. \\
+\texttt{GET} & \texttt{/devices/\{id\}/anomalies} & Lấy danh sách các sự kiện bất thường của thiết bị trong khoảng thời gian chỉ định. \\
 \hline
-\texttt{GET} & \texttt{/health} & Kiểm tra sức khỏe API. \\
+\texttt{GET} & \texttt{/health} & Kiểm tra trạng thái hoạt động (health check) của dịch vụ API. \\
 \hline
 \end{tabular}
-\caption{Tóm tắt REST API}
+\caption{Tóm tắt thiết kế REST API}
 \label{tab:api-summary}
 \end{table}
 
-Hai endpoint truy vấn lịch sử nhận các tham số: \texttt{from} và \texttt{to} (ISO-8601, giới hạn khoảng cách tối đa 24 giờ, mặc định 15 phút gần nhất), \texttt{limit} (1--200, mặc định 200) và \texttt{next\_token} (con trỏ phân trang từ response trước). Tham số đường dẫn \texttt{\{id\}} là định danh thiết bị, ví dụ \texttt{dev-01}. \medskip
+Hai endpoint truy vấn dữ liệu lịch sử chấp nhận các tham số truy vấn (query parameters) bao gồm: \texttt{from} và \texttt{to} (định dạng ISO-8601, khoảng thời gian truy vấn tối đa 24 giờ, mặc định lấy 15 phút gần nhất), \texttt{limit} (giá trị từ 1 đến 200, mặc định 200) và \texttt{next\_token} (con trỏ phân trang nhận được từ phản hồi trước đó). Tham số đường dẫn \texttt{\{id\}} biểu diễn mã định danh của thiết bị, chẳng hạn như \texttt{dev-01}. \medskip
 
-Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
+Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}: \medskip
+
 \begin{lstlisting}[language={},numbers=none]
 {
     "device_id": "dev-01",
@@ -164,6 +167,6 @@ Ví dụ response của \texttt{GET /devices/dev-01/readings?from=...}:
     ],
     "next_token": null
 }
-\end{lstlisting}
+\end{lstlisting} \medskip
 
-Endpoint \texttt{GET /devices} trả về từng thiết bị kèm \texttt{status} (online khi còn phát, stale khi \texttt{last\_seen} cách hiện tại quá hai chu kỳ) và reading cuối cùng. Các lỗi trả về: \texttt{400} (tham số không hợp lệ), \texttt{404} (thiết bị không tồn tại), \texttt{429} (vượt throttle), \texttt{500} (lỗi phía Lambda/DynamoDB); nội dung lỗi dạng \texttt{\{"error": "...", "request\_id": "..."\}} để đối chiếu log CloudWatch.
+Đối với endpoint \texttt{GET /devices}, hệ thống trả về thông tin từng thiết bị kèm theo trạng thái \texttt{status} (\texttt{online} khi thiết bị vẫn đang gửi dữ liệu định kỳ, hoặc \texttt{stale} khi dấu thời gian \texttt{last\_seen} trễ hơn thời điểm hiện tại quá hai chu kỳ lấy mẫu) và bản ghi cảm biến cuối cùng. Trong trường hợp phát sinh lỗi, API trả về các mã trạng thái HTTP tương ứng gồm: \texttt{400} (tham số đầu vào không hợp lệ), \texttt{404} (không tìm thấy thiết bị), \texttt{429} (vượt quá giới hạn lưu lượng -- throttling) và \texttt{500} (lỗi xử lý nội bộ phía Lambda hoặc DynamoDB); nội dung phản hồi lỗi được chuẩn hóa theo định dạng \texttt{\{"error": "...", "request\_id": "..."\}} nhằm hỗ trợ tra cứu và đối chiếu nhật ký trên CloudWatch.
