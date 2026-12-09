@@ -189,6 +189,7 @@
         \item Máy chủ chạy liên tục gây tốn chi phí vận hành khi tải không đều.
         \item Serverless chuyển việc quản trị hạ tầng cho AWS, tự co giãn và trả phí theo mức dùng.
       \end{itemize}
+      \vspace{0.025cm}
     \end{block}
 
     \column{0.48\textwidth}
@@ -223,13 +224,18 @@
         \item Xác thực, phân quyền người dùng cuối.
         \item WebSocket, tên miền riêng và quy trình CI/CD production.
       \end{itemize}
+      \vspace{0.8cm}
     \end{block}
   \end{columns}
 
-  \vspace{0.15cm}
+  \vspace{0.1cm}
   \centering
-  \scriptsize
-  \textbf{Luồng chính:} Simulator $\rightarrow$ IoT Core $\rightarrow$ Lambda ingest $\rightarrow$ DynamoDB/S3 $\rightarrow$ SNS/API $\rightarrow$ Dashboard
+  \begin{figure}[H]
+    \centering
+    \includegraphics[height=0.62\textheight,keepaspectratio,width=\linewidth]{images/overview/luongthucthi.png}
+    \caption{Sơ đồ luồng thực thi}
+    \label{fig:uc-overall}
+  \end{figure}
 \end{frame}
 
 \begin{frame}{Bộ dữ liệu SKAB}
@@ -268,7 +274,7 @@
   {\scriptsize Nguồn: \href{https://github.com/waico/SKAB}{github.com/waico/SKAB}}
 \end{frame}
 
-\begin{frame}{Chiến lược dữ liệu: tách bạch đánh giá và demo}
+\begin{frame}{Dữ liệu}
   \small
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}
@@ -278,6 +284,7 @@
         \item 28.311 dòng sau làm sạch.
         \item Chỉ học trạng thái bình thường.
       \end{itemize}
+      \vspace{0.5cm}
     \end{block}
 
     \column{0.32\textwidth}
@@ -287,6 +294,7 @@
         \item Giữ đúng trình tự tệp gốc.
         \item Nhãn chỉ dùng tính Precision, Recall, F1.
       \end{itemize}
+      \vspace{1cm}
     \end{block}
 
     \column{0.32\textwidth}
@@ -307,7 +315,7 @@
 
 \section{Yêu cầu và công nghệ}
 
-\begin{frame}{Yêu cầu chức năng: 12 FR theo pipeline}
+\begin{frame}{Yêu cầu chức năng}
   \scriptsize
   \begin{columns}[T,onlytextwidth]
     \column{0.48\textwidth}
@@ -467,6 +475,7 @@
     \begin{block}{S3 raw -- data lake}
       \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/...}\\
       \texttt{quarantine/} cho bản ghi sai định dạng
+    \vspace{0.8cm}
     \end{block}
 
     \column{0.48\textwidth}
@@ -512,6 +521,7 @@
         \item API Gateway, SNS, CloudFront, CloudWatch và AWS Budgets.
         \item Tổng cộng \textbf{150 tài nguyên} do Terraform quản lý.
       \end{itemize}
+      \vspace{0.9cm}
     \end{block}
 
     \column{0.48\textwidth}
@@ -720,6 +730,7 @@
         \item Cộng chu kỳ polling: p95 hiển thị dưới 6 s.
         \item Cold start: 4,6--7,5 s.
       \end{itemize}
+      \vspace{0.72cm}
     \end{block}
 
     \column{0.32\textwidth}
@@ -730,6 +741,7 @@
         \item DynamoDB: \textbf{1.182} bản ghi.
         \item Sai lệch: \textbf{0}; không mất dữ liệu.
       \end{itemize}
+      \vspace{0.72cm}
     \end{block}
 
     \column{0.32\textwidth}
@@ -772,6 +784,7 @@
         \item Terraform tạo 150 tài nguyên từ tài khoản sạch và thu hồi sạch.
         \item F1 = 0,3384 so với baseline = 0,0811.
       \end{itemize}
+      \vspace{0.65cm}
     \end{block}
   \end{columns}
 
@@ -832,6 +845,7 @@
         \item Dùng cửa sổ trượt, nhãn changepoint; thử Autoencoder/LSTM-AE.
         \item Quản lý thiết bị trên web, ngưỡng cảnh báo động và CI/CD.
       \end{itemize}
+      \vspace{0.95cm}
     \end{block}
   \end{columns}
 \end{frame}
@@ -845,11 +859,11 @@
     \item \textbf{Tái lập và tiết kiệm:} Terraform quản lý 150 tài nguyên; chi phí ước tính dưới 1 cent cho 5 phút và thu hồi sạch sau demo.
   \end{itemize}
 
-  \vspace{0.25cm}
-  \centering
-  \begin{beamercolorbox}[sep=0.25cm,center,rounded=true]{block body}
-    \textbf{Mã nguồn:} \href{https://github.com/nxhhoang/Cloud-Computing}{github.com/nxhhoang/Cloud-Computing}
-  \end{beamercolorbox}
+  % \vspace{0.25cm}
+  % \centering
+  % \begin{beamercolorbox}[sep=0.25cm,center,rounded=true]{block body}
+  %   \textbf{Mã nguồn:} \href{https://github.com/nxhhoang/Cloud-Computing}{github.com/nxhhoang/Cloud-Computing}
+  % \end{beamercolorbox}
 \end{frame}
 
 
