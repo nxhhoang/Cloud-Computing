@@ -1,0 +1,869 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usefonttheme{structurebold}
+\usefonttheme[onlymath]{serif}
+
+\definecolor{BKTemplate}{rgb}{0.11765, 0.30588, 0.47451}
+\usecolortheme[named=BKTemplate]{structure}
+\setbeamercolor{title}{fg=BKTemplate,bg=}
+\setbeamertemplate{caption}[numbered]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}    % use 8-bit T1 fonts
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{mathtools}
+\usepackage{multicol}
+\usepackage{comment}
+\usepackage{forest}
+\usepackage[linesnumbered, ruled]{algorithm2e}
+\usepackage{algorithmic}
+
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{diagbox}
+\usepackage{tikz}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usetikzlibrary{positioning, shapes.geometric, arrows.meta}
+\usepackage{subcaption}
+% \captionsetup[subfigure]{labelsep=space}
+\usepackage{amsmath}
+\usepackage{dsfont}
+\usepackage{stmaryrd}
+\usepackage{listings}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[dvipsnames]{xcolor} % Sử dụng màu mở rộng
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.98,0.90}
+\lstdefinestyle{mystyle}{
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen},
+  keywordstyle=\color{blue},
+  numberstyle=\footnotesize\color{codegray},
+  stringstyle=\color{codepurple},
+  basicstyle=\ttfamily\small,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=10pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=4,
+  language=C++,
+  escapeinside={(*@}{@*)}
+}
+\lstset{style=mystyle}
+\lstdefinelanguage{JavaScript}{
+  keywords={break,case,catch,class,const,continue,default,delete,do,else,export,extends,finally,for,from,function,if,import,in,instanceof,let,new,of,return,static,super,switch,this,throw,try,typeof,var,void,while,yield,async,await},
+  keywordstyle=\color{blue},
+  ndkeywords={true,false,null,undefined},
+  ndkeywordstyle=\color{Magenta},
+  identifierstyle=,
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  commentstyle=\color{codegreen},
+  morestring=[b]',
+  morestring=[b]",
+  stringstyle=\color{codepurple}
+}
+
+\renewcommand{\footnotesize}{\tiny}
+\newcommand{\mathbi}[1]{\boldsymbol{#1}}
+\newtheorem{proposition}{Proposition}
+
+%------------------------------------------------------------
+%This block of code defines the information to appear in the
+%Title page
+\title[AWS Cloud Services -- Seminar] %optional
+{\vspace*{1cm}\\\textbf{AWS CLOUD SERVICES}\\ \textbf{IoT, SERVERLESS & MACHINE LEARNING OFFERINGS}
+}
+
+\subtitle{}
+
+\author[Cloud Computing] % (optional)
+{Supervisor: Assoc. Prof. Dr. Thoại Nam \\
+  Student: Nguyễn Xuân Huy Hoàng - 2311070 - HVD \\
+  Student: Trần Vĩnh Dũng - 2310574 - HVD\\
+  Student: Lê Công Vinh - 2313912 - HVD
+}
+\institute[CO3043] % (optional)
+{
+  Faculty of Computer Science and Technology\\
+  Ho Chi Minh City University of Technology\\
+  Vietnam National University Ho Chi Minh City
+}
+
+\date[October 2026] % (optional)
+{November $19^{th}$ 2026}
+
+%End of title page configuration block
+%------------------------------------------------------------
+
+%------------------------------------------------------------
+%The next block of commands puts the table of contents at the
+%beginning of each section and highlights the current section:
+
+\AtBeginSection[]
+{
+  \begin{frame}
+    \frametitle{Table of Contents}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+%------------------------------------------------------------
+
+%------------------------------------------------------------
+% Lệnh này tự động chèn slide mục lục mỗi khi bắt đầu một Subsection mới
+\AtBeginSubsection[]
+{
+  \begin{frame}
+    \frametitle{Table of Contents}
+    % Tham số currentsection và currentsubsection giúp làm mờ các mục khác
+    % và chỉ in đậm section/subsection hiện tại
+    \tableofcontents[currentsection, currentsubsection]
+  \end{frame}
+}
+%------------------------------------------------------------
+
+\begin{document}
+
+\AtBeginSection[]{}
+\AtBeginSubsection[]{}
+
+\setbeamerfont{block title}{size=\small}
+\setbeamerfont{block body}{size=\small}
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+
+\title[Phát hiện bất thường IoT Serverless]%
+{\vspace*{0.6cm}\\\textbf{HỆ THỐNG PHÁT HIỆN BẤT THƯỜNG IoT}\\\textbf{SERVERLESS TRÊN AWS}}
+\subtitle{Serverless IoT Anomaly Detection on AWS}
+\author[Cloud Computing]%
+{Giảng viên hướng dẫn: Assoc. Prof. Dr. Thoại Nam \\
+  Sinh viên: Lê Công Vinh -- 2313912 \\
+  Nguyễn Xuân Huy Hoàng -- 2311070 \\
+  Trần Vĩnh Dũng -- 2310574}
+\institute[CO3141]%
+{Khoa Khoa học và Kỹ thuật Máy tính\\
+  Trường Đại học Bách khoa -- ĐHQG-HCM}
+\date[12/2026]{Tháng 12 năm 2026}
+
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{images/FrontBackground.pdf}%
+}
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{images/Background.pdf}%
+}
+
+\begin{frame}{Nội dung trình bày}
+  \tableofcontents
+\end{frame}
+
+\section{Giới thiệu và dữ liệu}
+
+\begin{frame}{Bối cảnh và mục tiêu}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Bối cảnh}
+      \begin{itemize}
+        \item Cảm biến công nghiệp tạo dữ liệu chuỗi thời gian đa biến; cần phát hiện sớm dấu hiệu bất thường.
+        \item Máy chủ chạy liên tục gây tốn chi phí vận hành khi tải không đều.
+        \item Serverless chuyển việc quản trị hạ tầng cho AWS, tự co giãn và trả phí theo mức dùng.
+      \end{itemize}
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Mục tiêu đề tài}
+      \begin{itemize}
+        \item Xây dựng pipeline khép kín: thu nhận, phát hiện, lưu trữ, cảnh báo và trực quan hóa.
+        \item Mô phỏng thiết bị bằng dữ liệu SKAB qua MQTT/TLS.
+        \item Huấn luyện offline, đánh giá bằng Precision/Recall/F1.
+        \item Quản lý toàn bộ hạ tầng bằng Terraform.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phạm vi đề tài}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Trong phạm vi}
+      \begin{itemize}
+        \item Pipeline serverless trên AWS với 8 kênh cảm biến.
+        \item Simulator tối thiểu 3 thiết bị; kiểm chứng thực tế với 10 thiết bị.
+        \item Isolation Forest kết hợp luật ngưỡng; so sánh với baseline.
+        \item Dashboard, dự báo ngắn hạn 60 giây và IaC.
+      \end{itemize}
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Ngoài phạm vi}
+      \begin{itemize}
+        \item Thiết bị IoT vật lý và quản trị thiết bị qua web.
+        \item Xác thực, phân quyền người dùng cuối.
+        \item WebSocket, tên miền riêng và quy trình CI/CD production.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \centering
+  \scriptsize
+  \textbf{Luồng chính:} Simulator $\rightarrow$ IoT Core $\rightarrow$ Lambda ingest $\rightarrow$ DynamoDB/S3 $\rightarrow$ SNS/API $\rightarrow$ Dashboard
+\end{frame}
+
+\begin{frame}{Bộ dữ liệu SKAB}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \begin{itemize}
+      \item \textbf{Skoltech Anomaly Benchmark}: dữ liệu từ testbed bơm nước tuần hoàn, công bố năm 2020.
+      \item 35 tệp CSV, khoảng 5 MB, tần số 1 Hz.
+      \item \textbf{46.852 dòng}; 13.241 điểm bất thường (khoảng 35\%).
+      \item Nhãn \texttt{anomaly} dùng để đánh giá; không đưa vào huấn luyện.
+    \end{itemize}
+
+    \column{0.50\textwidth}
+    \centering
+    \scriptsize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      \textbf{Nhóm} & \textbf{Tệp} & \textbf{Dòng} & \textbf{Anomaly} \\
+      \midrule
+      anomaly-free & 1 & 9.401 & -- \\
+      valve1 & 16 & 18.154 & 34,8\% \\
+      valve2 & 4 & 4.312 & 35,2\% \\
+      other & 14 & 14.985 & 36,1\% \\
+      \bottomrule
+    \end{tabular}
+  \end{columns}
+
+  \vspace{0.25cm}
+  \begin{block}{Tám kênh cảm biến}
+    \scriptsize
+    Hai gia tốc kế, dòng điện, áp suất, nhiệt độ motor, nhiệt độ chất lỏng, điện áp và lưu lượng.
+  \end{block}
+  \vspace{-0.1cm}
+  {\scriptsize Nguồn: \href{https://github.com/waico/SKAB}{github.com/waico/SKAB}}
+\end{frame}
+
+\begin{frame}{Chiến lược dữ liệu: tách bạch đánh giá và demo}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}
+    \begin{block}{Huấn luyện}
+      \begin{itemize}
+        \item \texttt{anomaly-free} và đoạn trước changepoint.
+        \item 28.311 dòng sau làm sạch.
+        \item Chỉ học trạng thái bình thường.
+      \end{itemize}
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{Đánh giá}
+      \begin{itemize}
+        \item 18.531 dòng còn lại.
+        \item Giữ đúng trình tự tệp gốc.
+        \item Nhãn chỉ dùng tính Precision, Recall, F1.
+      \end{itemize}
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{Giả lập vận hành}
+      \begin{itemize}
+        \item 10 thiết bị, mỗi thiết bị phát 5 giây/lần.
+        \item Trộn tệp để tạo tải phong phú.
+        \item Kết quả demo không dùng để báo cáo chất lượng mô hình.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \centering
+  \scriptsize
+  Việc trộn dữ liệu ở chế độ demo không ảnh hưởng điểm số vì mô hình chấm từng bản ghi độc lập.
+\end{frame}
+
+\section{Yêu cầu và công nghệ}
+
+\begin{frame}{Yêu cầu chức năng: 12 FR theo pipeline}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Thu nhận -- FR-01, FR-02}
+      Simulator phát reading qua MQTT/TLS; IoT Rule chuyển bản tin tới Lambda.
+    \end{block}
+    \begin{block}{Kiểm tra và chấm điểm -- FR-03, FR-05}
+      Kiểm tra schema; chấm điểm bằng Isolation Forest kết hợp ngưỡng; gán nhãn normal/anomaly.
+    \end{block}
+    \begin{block}{Lưu trữ -- FR-04, FR-06}
+      Reading gần đây và sự kiện bất thường trong DynamoDB; dữ liệu thô trong S3.
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Cảnh báo -- FR-07}
+      Gửi email qua SNS với thiết bị, thời điểm và điểm số.
+    \end{block}
+    \begin{block}{API và dashboard -- FR-08, FR-09, FR-12}
+      REST API, biểu đồ cảm biến, danh sách bất thường, trạng thái thiết bị và dự báo 60 giây.
+    \end{block}
+    \begin{block}{Mô hình và vận hành -- FR-10, FR-11}
+      Huấn luyện offline, xuất metrics; triển khai và xóa toàn bộ hạ tầng bằng IaC.
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Yêu cầu phi chức năng}
+  \scriptsize
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}p{0.12\textwidth}p{0.82\textwidth}@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Chỉ tiêu chính} \\
+    \midrule
+    NFR-01 & Độ trễ từ lúc gửi đến khi hiển thị trên dashboard không quá 10 giây. \\
+    NFR-02 & 10 thiết bị đồng thời, 1 bản ghi/5 giây trong 10 phút, không mất dữ liệu. \\
+    NFR-03 & MQTT qua TLS/X.509; IAM least privilege; không lưu secret trong mã nguồn. \\
+    NFR-04 & Serverless trả phí theo mức dùng; cảnh báo ngân sách và thu hồi tài nguyên sau demo. \\
+    NFR-05 & Log, metric, dashboard và alarm tập trung trên CloudWatch. \\
+    NFR-06 & Terraform và tài liệu cho phép dựng lại hệ thống từ một tài khoản AWS sạch. \\
+    NFR-07 & Bản ghi sai định dạng được cách ly; pipeline không bị gián đoạn. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Lựa chọn công nghệ: serverless-first}
+  \scriptsize
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}p{0.17\textwidth}p{0.25\textwidth}p{0.50\textwidth}@{}}
+    \toprule
+    \textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Lý do lựa chọn} \\
+    \midrule
+    Thu nhận & AWS IoT Core & MQTT managed, chứng chỉ X.509 và Rules Engine. \\
+    Xử lý & AWS Lambda & Chạy theo sự kiện, tự co giãn, không quản lý máy chủ. \\
+    Dữ liệu & DynamoDB + S3 & Truy vấn key-value độ trễ thấp; lưu object rẻ và bền. \\
+    API, cảnh báo & API Gateway + SNS & REST/CORS managed; gửi email theo mô hình pub/sub. \\
+    Dashboard & S3 + CloudFront & Web tĩnh, bucket riêng tư qua OAC, chi phí thấp. \\
+    Mô hình & scikit-learn IF & Nhẹ, huấn luyện nhanh, phù hợp one-class và Lambda. \\
+    IaC, simulator & Terraform + Paho & Quản lý state, apply/destroy; hỗ trợ MQTT/TLS. \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.2cm}
+  \begin{flushleft}
+    Không chọn EC2/RDS vì trái định hướng serverless; không cần SageMaker vì mô hình đủ nhỏ để chạy trong Lambda.
+  \end{flushleft}
+\end{frame}
+
+\section{Kiến trúc hệ thống}
+
+\begin{frame}{Kiến trúc tổng thể: hướng sự kiện}
+  \centering
+  \begin{tikzpicture}[>={Stealth[length=2mm]},
+      box/.style={draw=black!45, rounded corners=3pt, align=center, font=\scriptsize,
+        minimum height=0.85cm, text width=2.1cm, inner sep=3pt},
+      arr/.style={->, thick, black!70},
+      lbl/.style={font=\tiny, inner sep=1pt}]
+    \node[box, fill=gray!12] (sim) at (0,3.0) {\textbf{Simulator}\\10 thiết bị SKAB};
+    \node[box, fill=blue!12] (iot) at (3.1,3.0) {\textbf{IoT Core}\\MQTT/TLS, Rule};
+    \node[box, fill=orange!15] (ing) at (6.2,3.0) {\textbf{Lambda ingest}\\validate + score};
+    \node[box, fill=green!12] (ddb) at (9.5,3.8) {\textbf{DynamoDB}\\readings\\anomalies};
+    \node[box, fill=green!12] (s3) at (9.5,2.1) {\textbf{Amazon S3}\\raw/quarantine\\model};
+    \node[box, fill=red!10] (sns) at (12.5,3.0) {\textbf{SNS}\\email cảnh báo};
+
+    \node[box, fill=gray!10] (op) at (0,0) {\textbf{Người vận hành}\\trình duyệt};
+    \node[box, fill=cyan!10] (web) at (3.1,0) {\textbf{CloudFront + S3}\\dashboard tĩnh};
+    \node[box, fill=blue!12] (api) at (6.2,0) {\textbf{API Gateway}\\Lambda query};
+    \node[box, fill=green!12] (qdb) at (9.5,0) {\textbf{DynamoDB}\\truy vấn readings};
+
+    \draw[arr] (sim) -- node[above,lbl]{MQTT} (iot);
+    \draw[arr] (iot) -- (ing);
+    \draw[arr] (ing) -- (ddb);
+    \draw[arr] (ing) -- (s3);
+    \draw[arr] (ing) -- (sns);
+    \draw[arr] (op) -- node[above,lbl]{HTTPS} (web);
+    \draw[arr] (web) -- node[above,lbl]{REST/JSON} (api);
+    \draw[arr] (api) -- (qdb);
+    \draw[arr, dashed] (ddb) -- node[right,lbl]{cùng dữ liệu} (qdb);
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+  \scriptsize
+  \begin{flushleft}
+    \textbf{Luồng nóng:} thu nhận, chấm điểm và cảnh báo theo sự kiện.\\
+    \textbf{Luồng đọc:} CloudFront phân phối web tĩnh; API Gateway và Lambda query đọc DynamoDB.\\
+    \textbf{Ngoại tuyến:} training tải mô hình lên S3; Terraform tạo và xóa toàn bộ hạ tầng.
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Luồng thu nhận và phát hiện bất thường}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.63\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{images/report/seq-ingest.pdf}
+
+    \column{0.34\textwidth}
+    \small
+    \begin{enumerate}
+      \item Kiểm tra \texttt{device\_id}, \texttt{ts} và 8 kênh cảm biến.
+      \item Nạp mô hình từ S3 ở cold start, sau đó cache trong Lambda.
+      \item Ghi raw vào S3; ghi reading đã chấm điểm vào DynamoDB.
+      \item Nếu bất thường: ghi \texttt{anomalies} và phát cảnh báo qua SNS.
+      \item Nếu sai schema: chuyển vào \texttt{quarantine}, ghi log và tiếp tục pipeline.
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Mô hình dữ liệu: tối ưu cho truy vấn dashboard}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}
+    \begin{block}{DynamoDB -- readings}
+      \texttt{PK device\_id; SK ts}\\
+      \texttt{metrics} (8 kênh), \texttt{score}, \texttt{label}\\
+      \texttt{ttl}: tự xóa sau 7 ngày
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{DynamoDB -- anomalies}
+      \texttt{PK device\_id; SK ts}\\
+      \texttt{score} và snapshot \texttt{metrics}\\
+      Chỉ chứa các sự kiện bất thường
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{DynamoDB -- devices}
+      \texttt{PK device\_id}\\
+      \texttt{last\_seen}, \texttt{status}, \texttt{channels}\\
+      Trạng thái online/stale
+    \end{block}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{S3 raw -- data lake}
+      \texttt{raw/\{device\}/\{yyyy\}/\{mm\}/\{dd\}/...}\\
+      \texttt{quarantine/} cho bản ghi sai định dạng
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{S3 model và dashboard}
+      Model \texttt{.joblib} + metadata + \texttt{latest.json}; bật versioning.\\
+      Bucket dashboard riêng tư, phân phối qua CloudFront OAC.
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Luồng dashboard và REST API}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{images/report/seq-dashboard.pdf}
+
+    \column{0.44\textwidth}
+    \small
+    \begin{block}{Các endpoint chính}
+      \scriptsize
+      \texttt{GET /devices}\\
+      \texttt{GET /devices/\{id\}/readings/latest}\\
+      \texttt{GET /devices/\{id\}/readings?from\&to}\\
+      \texttt{GET /devices/\{id\}/anomalies}\\
+      \texttt{GET /health}
+    \end{block}
+    \begin{itemize}
+      \item API Gateway chuyển yêu cầu tới Lambda query.
+      \item Query theo \texttt{device\_id} và khoảng thời gian \texttt{ts}.
+      \item Phân trang tối đa 200 bản ghi; dashboard làm mới mỗi 5 giây.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Triển khai và bảo mật}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Triển khai trên AWS}
+      \begin{itemize}
+        \item Region \texttt{ap-southeast-2} theo giới hạn SCP.
+        \item IoT Core, 2 Lambda, 3 bảng DynamoDB, 3 bucket S3.
+        \item API Gateway, SNS, CloudFront, CloudWatch và AWS Budgets.
+        \item Tổng cộng \textbf{150 tài nguyên} do Terraform quản lý.
+      \end{itemize}
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Bảo mật nhiều lớp}
+      \begin{itemize}
+        \item MQTT/TLS cổng 8883; chứng chỉ X.509 riêng cho từng thiết bị.
+        \item IoT Policy chỉ cho publish đúng topic của thiết bị.
+        \item IAM role cho Lambda theo nguyên tắc least privilege.
+        \item S3 dashboard không public; chỉ CloudFront OAC được đọc.
+        \item \texttt{.env} và chứng chỉ được loại khỏi Git.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\section{Triển khai và hiện thực}
+
+\begin{frame}{Tổ chức mã nguồn và quy trình triển khai}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \begin{block}{Cấu trúc kho mã nguồn}
+      \scriptsize
+      \ttfamily
+      iac/ \quad\quad\quad\quad Terraform modules\\
+      lambdas/ \quad\quad ingest, query\\
+      simulator/ \quad\quad 10 thiết bị ảo\\
+      training/ \quad\quad\, train, evaluate, upload\\
+      dashboard/ \quad\quad HTML/JS + Chart.js\\
+      scripts/ \quad\quad\quad đóng gói, kiểm chứng\\
+      docs/ \quad\quad\quad\quad hướng dẫn vận hành
+    \end{block}
+
+    \column{0.49\textwidth}
+    \small
+    \begin{block}{Quy trình chuẩn hóa bằng Makefile}
+      \begin{enumerate}
+        \item \texttt{make train}: huấn luyện và đánh giá offline.
+        \item \texttt{make infra}: đóng gói Lambda, Terraform apply.
+        \item \texttt{make upload-model}: đăng ký mô hình lên S3.
+        \item \texttt{make deploy}: xuất bản dashboard qua CloudFront.
+        \item \texttt{make simulate}: phát dữ liệu từ 10 thiết bị.
+      \end{enumerate}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.1cm}
+  \centering
+  \small
+  Kết thúc demo: \texttt{make destroy} để thu hồi toàn bộ tài nguyên.
+\end{frame}
+
+\begin{frame}{Triển khai thực tế bằng Terraform}
+  \centering
+  \includegraphics[width=0.88\linewidth,height=0.58\textheight,keepaspectratio]{images/screenshots/terraform-apply.png}
+
+  \vspace{0.15cm}
+  \small
+  \begin{itemize}
+    \item Khởi tạo thành công \textbf{150 tài nguyên} từ tài khoản AWS sạch.
+    \item Cùng một cấu hình có thể \texttt{apply} lại và \texttt{destroy} sạch sau demo (FR-11, NFR-06).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Mô hình phát hiện bất thường kết hợp}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Hybrid: Isolation Forest + k-sigma}
+      \begin{itemize}
+        \item Isolation Forest học phân phối dữ liệu bình thường.
+        \item Luật $k$-sigma kiểm tra độ lệch trên từng kênh, $k=3$.
+        \item Kết hợp điểm số để gán nhãn \texttt{normal} hoặc \texttt{anomaly}.
+      \end{itemize}
+    \end{block}
+    \begin{block}{Cấu hình tốt nhất}
+      \scriptsize
+      \texttt{n\_estimators = 300}\\
+      \texttt{contamination = 0,1}\\
+      \texttt{if\_threshold = 0,541395}
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Vì sao chọn Isolation Forest?}
+      \begin{itemize}
+        \item Không cần nhãn bất thường khi huấn luyện.
+        \item Mô hình gọn, huấn luyện trong vài giây.
+        \item Đóng gói trực tiếp trong Lambda, không cần hạ tầng GPU.
+      \end{itemize}
+    \end{block}
+    \begin{block}{Đóng gói và sử dụng}
+      \begin{itemize}
+        \item Xuất \texttt{model.joblib} và metadata lên S3.
+        \item Lambda nạp theo \texttt{latest.json}, cache ở cold start.
+        \item Output gồm \texttt{score} và \texttt{label} cho từng reading.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Dashboard: biểu đồ và dự báo ngắn hạn}
+  \centering
+  \includegraphics[width=0.90\linewidth,height=0.60\textheight,keepaspectratio]{images/screenshots/dev01-chart.png}
+
+  \vspace{0.1cm}
+  \scriptsize
+  \begin{flushleft}
+    Điểm bất thường được đánh dấu nổi bật; đường nét đứt là dự báo 60 giây cho kênh đang chọn.\\
+    Người vận hành xem chi tiết điểm số và theo dõi dữ liệu tự làm mới mỗi 5 giây.
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Cảnh báo bất thường: dashboard và email}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.48\textheight,keepaspectratio]{images/screenshots/dev06-anomaly-ui.png}
+
+    {\scriptsize Bảng sự kiện bất thường gần đây trên dashboard}
+
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.48\textheight,keepaspectratio]{images/screenshots/dev01-anomaly-mail.png}
+
+    {\scriptsize Email SNS với thiết bị, thời điểm và điểm số}
+  \end{columns}
+
+  \vspace{0.2cm}
+  \centering
+  \small
+  Lambda ingest ghi bảng \texttt{anomalies} và publish SNS khi phát hiện bất thường (FR-06, FR-07).
+\end{frame}
+
+\begin{frame}{Giám sát tập trung với CloudWatch}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{images/screenshots/cloudwatch-dashboard.png}
+
+    {\scriptsize Dashboard tổng hợp invocation, lỗi và invalid reading}
+
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{images/screenshots/cloudwatch-alarms.png}
+
+    {\scriptsize Alarm chuyển sang trạng thái ALARM khi có lỗi}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \small
+  \begin{itemize}
+    \item Thu thập log của cả hai Lambda; metric filter \texttt{ingest-invalid-reading}.
+    \item Fault injection 5 bản ghi lỗi kích hoạt cảnh báo, không làm gián đoạn pipeline.
+  \end{itemize}
+\end{frame}
+
+\section{Thực nghiệm và đánh giá}
+
+\begin{frame}{Chất lượng mô hình trên tập đánh giá}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Phương pháp} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+    \midrule
+    Baseline ngưỡng cố định & 0,4580 & 0,0445 & 0,0811 \\
+    Isolation Forest & 0,6545 & 0,2276 & 0,3378 \\
+    Hybrid (IF + $k$-sigma) & 0,6544 & 0,2282 & \textbf{0,3384} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.42\textwidth}
+    \begin{block}{F1 của Hybrid theo nhóm}
+      \centering
+      \scriptsize
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        valve1 & 0,0900 \\
+        valve2 & 0,1007 \\
+        other & \textbf{0,5501} \\
+        \bottomrule
+      \end{tabular}
+    \end{block}
+
+    \column{0.54\textwidth}
+    \begin{block}{Nhận xét}
+      \begin{itemize}
+        \item Nhóm \texttt{other} đạt kết quả tốt nhất nhờ biến động lớn trên nhiều kênh.
+        \item Nhóm đóng van có Precision cao nhưng Recall thấp do bất thường diễn biến chậm.
+        \item Hybrid cải thiện F1 so với baseline và IF thuần.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Hiệu năng, thông lượng và cô lập lỗi}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}
+    \begin{block}{NFR-01 -- Độ trễ}
+      \begin{itemize}
+        \item 100 mẫu: p50 = \textbf{0,585 s}.
+        \item p95 = \textbf{0,966 s}; max = 0,983 s.
+        \item Cộng chu kỳ polling: p95 hiển thị dưới 6 s.
+        \item Cold start: 4,6--7,5 s.
+      \end{itemize}
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{NFR-02 -- Thông lượng}
+      \begin{itemize}
+        \item 10 thiết bị chạy liên tục 600 giây.
+        \item Kỳ vọng: \textbf{1.182} bản ghi.
+        \item DynamoDB: \textbf{1.182} bản ghi.
+        \item Sai lệch: \textbf{0}; không mất dữ liệu.
+      \end{itemize}
+    \end{block}
+
+    \column{0.32\textwidth}
+    \begin{block}{NFR-07 -- Cô lập lỗi}
+      \begin{itemize}
+        \item Chèn 5\% bản ghi sai schema.
+        \item 5/5 vào \texttt{quarantine}, có log tương ứng.
+        \item 95/95 bản ghi hợp lệ được lưu đủ.
+        \item Không phát sinh thông điệp trong DLQ.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \centering
+  \scriptsize
+  NFR-05: log tập trung, metric filter và alarm hoạt động trong cùng kịch bản fault injection.
+\end{frame}
+
+\begin{frame}{Chi phí và kết quả nghiệm thu}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \begin{block}{Chi phí vận hành}
+      \begin{itemize}
+        \item 1 cảm biến / 5 phút: \textbf{0,000757 USD}.
+        \item 10 cảm biến / 5 phút: \textbf{0,006345 USD}.
+        \item Cả hai đều dưới 1 cent; không có tài nguyên tính phí cố định theo giờ.
+        \item Phiên demo 10 phút: 1.182 bản tin, 1.182 lượt ingest và 427 sự kiện bất thường.
+        \item Ngân sách 5 USD có cảnh báo; \texttt{destroy} sau demo.
+      \end{itemize}
+    \end{block}
+
+    \column{0.49\textwidth}
+    \begin{block}{Đối chiếu nghiệm thu}
+      \begin{itemize}
+        \item \textbf{12/12} yêu cầu chức năng: Đạt.
+        \item \textbf{7/7} yêu cầu phi chức năng: Đạt.
+        \item \textbf{4/4} tiêu chí nghiệm thu: Đạt.
+        \item Terraform tạo 150 tài nguyên từ tài khoản sạch và thu hồi sạch.
+        \item F1 = 0,3384 so với baseline = 0,0811.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.1cm}
+  \centering
+  \scriptsize
+  Ước tính theo giá công bố tại \texttt{ap-southeast-2}, chưa khấu trừ Free Tier.
+\end{frame}
+
+\begin{frame}{Video demo hệ thống}
+  \centering
+  \small
+  \begin{block}{Kịch bản demo đề xuất (3--5 phút)}
+    \begin{columns}[T,onlytextwidth]
+      \column{0.47\textwidth}
+      \begin{enumerate}
+        \item Triển khai hạ tầng và dashboard.
+        \item Chạy simulator với 10 thiết bị.
+      \end{enumerate}
+      \column{0.47\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{2}
+        \item Quan sát biểu đồ, bất thường, dự báo và email.
+        \item Kiểm tra CloudWatch, sau đó thu hồi tài nguyên.
+      \end{enumerate}
+    \end{columns}
+  \end{block}
+
+  \vspace{0.4cm}
+  \IfFileExists{videos/demo.mp4}{%
+    \href{run:videos/demo.mp4}{\beamergotobutton{Mở video demo}}
+  }{%
+    \begin{beamercolorbox}[sep=0.35cm,center,rounded=true]{block body}
+      \textbf{VIDEO DEMO}\\[4pt]
+    \end{beamercolorbox}
+  }
+\end{frame}
+
+\section{Kết luận}
+
+\begin{frame}{Hạn chế và hướng phát triển}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Hạn chế}
+      \begin{itemize}
+        \item Chấm điểm theo từng điểm nên bỏ sót bất thường chậm, kéo dài.
+        \item Dashboard và API chưa có xác thực người dùng.
+        \item Chất lượng mô hình phụ thuộc bước lọc nhiễu khởi động.
+        \item Luồng demo trộn tệp không thay thế đánh giá trên dữ liệu tuần tự.
+      \end{itemize}
+    \end{block}
+
+    \column{0.48\textwidth}
+    \begin{block}{Hướng phát triển}
+      \begin{itemize}
+        \item Tích hợp Amazon Cognito và WebSocket thay cho polling.
+        \item Dùng cửa sổ trượt, nhãn changepoint; thử Autoencoder/LSTM-AE.
+        \item Quản lý thiết bị trên web, ngưỡng cảnh báo động và CI/CD.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận}
+  \small
+  \begin{itemize}
+    \item \textbf{Hoàn thiện hệ thống:} pipeline serverless khép kín từ MQTT/TLS đến dashboard và email cảnh báo.
+    \item \textbf{Phát hiện bất thường:} Hybrid đạt F1 = 0,3384, cao hơn baseline 0,0811; đã chỉ ra giới hạn với bất thường diễn biến chậm.
+    \item \textbf{Đáp ứng vận hành:} p95 hiển thị dưới 6 giây; 10 thiết bị truyền 1.182/1.182 bản ghi; lỗi được cô lập an toàn.
+    \item \textbf{Tái lập và tiết kiệm:} Terraform quản lý 150 tài nguyên; chi phí ước tính dưới 1 cent cho 5 phút và thu hồi sạch sau demo.
+  \end{itemize}
+
+  \vspace{0.25cm}
+  \centering
+  \begin{beamercolorbox}[sep=0.25cm,center,rounded=true]{block body}
+    \textbf{Mã nguồn:} \href{https://github.com/nxhhoang/Cloud-Computing}{github.com/nxhhoang/Cloud-Computing}
+  \end{beamercolorbox}
+\end{frame}
+
+
+\setbeamertemplate{footline}{}
+\begin{frame}
+  \centering
+  \vspace{1cm}
+  \textbf{\Huge{- THE END - }}\\
+  \vspace{0.2cm}
+  \itshape{\Large{Thank you for your attention}}\\
+  \vspace{15pt}
+  Acknowledgements:\\
+  I would like to express our sincere gratitude to our supervisor,\\
+  Assoc. Prof. Dr. Thoại Nam \\
+\end{frame}
+
+\end{document}

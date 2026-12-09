@@ -1,0 +1,37 @@
+name: Build LaTeX slide report
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'slide-report/**'
+      - '.github/workflows/build-slide-report.yml'
+  pull_request:
+    paths:
+      - 'slide-report/**'
+      - '.github/workflows/build-slide-report.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: slide-report-latex-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile LaTeX document
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: slide-report
+          root_file: main.tex
+
+      - name: Upload PDF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: slide-report-pdf
+          path: slide-report/main.pdf
+          if-no-files-found: error
