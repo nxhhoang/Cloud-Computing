@@ -2,11 +2,11 @@
 
 \subsection{Bối cảnh}
 
-Các hệ thống IoT công nghiệp ngày càng phổ biến, trong đó các cảm biến rung động, dòng điện, áp suất và nhiệt độ được gắn trực tiếp lên máy móc để liên tục thu thập dữ liệu chuỗi thời gian đa biến. Một trong những bài toán cốt lõi của giám sát tình trạng thiết bị là \textbf{phát hiện bất thường}: nhận diện sớm các điểm dữ liệu sai lệch so với trạng thái vận hành bình thường nhằm cảnh báo kịp thời trước khi sự cố lan rộng (chẳng hạn như bơm nước bị mất cân bằng rotor, rò rỉ chất lỏng hay hiện tượng xâm thực -- cavitation). \medskip
+Các hệ thống IoT công nghiệp ngày càng phổ biến, trong đó các cảm biến rung động, dòng điện, áp suất và nhiệt độ được gắn trực tiếp lên máy móc để liên tục thu thập dữ liệu chuỗi thời gian đa biến. Một trong những bài toán cốt lõi của giám sát tình trạng thiết bị là \textbf{phát hiện bất thường}: nhận diện sớm các điểm dữ liệu sai lệch so với trạng thái vận hành bình thường nhằm cảnh báo kịp thời trước khi sự cố lan rộng. \medskip
 
 Việc triển khai hệ thống giám sát theo kiến trúc truyền thống đòi hỏi duy trì máy chủ hoạt động liên tục, đồng thời phải tự cấu hình và vận hành message broker, cơ sở dữ liệu cũng như dịch vụ cảnh báo. Cách tiếp cận này làm phát sinh chi phí và gánh nặng bảo trì lớn, trong khi lưu lượng dữ liệu thực tế thường không đồng đều. Ngược lại, \textbf{kiến trúc serverless trên nền tảng điện toán đám mây} cho phép chuyển giao toàn bộ việc quản lý hạ tầng cho nhà cung cấp dịch vụ: các thành phần được quản lý hoàn toàn, tự động mở rộng theo tải và chỉ tính phí dựa trên tài nguyên thực tế sử dụng. Đối với một đồ án mang tính nghiên cứu và thử nghiệm, đây là giải pháp tối ưu để xây dựng trọn vẹn một pipeline xử lý dữ liệu cảm biến mà không cần đầu tư phần cứng vật lý. \medskip
 
-Để thay thế phần cứng vật lý, đề tài sử dụng bộ dữ liệu công khai \textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab} -- tập dữ liệu chuỗi thời gian đa biến thu thập từ hệ thống thử nghiệm (testbed) bơm nước tuần hoàn có gán nhãn bất thường. Một chương trình giả lập sẽ phát lại dữ liệu này thông qua giao thức MQTT để mô phỏng luồng dữ liệu từ các cảm biến thực tế, đóng vai trò là nguồn đầu vào cho toàn bộ pipeline xử lý trên AWS.
+Để thay thế phần cứng vật lý, đề tài sử dụng bộ dữ liệu công khai \textbf{SKAB (Skoltech Anomaly Benchmark)}~\cite{skab} -- tập dữ liệu chuỗi thời gian đa biến thu thập từ hệ thống thử nghiệm bơm nước tuần hoàn có gán nhãn bất thường. Một chương trình giả lập sẽ phát lại dữ liệu này thông qua giao thức MQTT để mô phỏng luồng dữ liệu từ các cảm biến thực tế, đóng vai trò là nguồn đầu vào cho toàn bộ pipeline xử lý trên AWS.
 
 \subsection{Mục tiêu của đề tài}
 
@@ -30,7 +30,19 @@ Mục tiêu chung của đề tài là xây dựng một \textbf{hệ thống ph
 
 \subsection{Cấu trúc báo cáo}
 
-Phần còn lại của báo cáo được trình bày qua 9 phần chính: \textbf{(1) Giới thiệu} nêu bối cảnh, mục tiêu và phạm vi đề tài; \textbf{(2) Tổng quan dự án và bộ dữ liệu SKAB} phân tích luồng hệ thống, dữ liệu và chiến lược huấn luyện -- đánh giá; \textbf{(3) Yêu cầu chức năng} và \textbf{(4) Yêu cầu phi chức năng} đặc tả chi tiết các tiêu chuẩn kỹ thuật; \textbf{(5) Lựa chọn công nghệ} lập luận việc chọn dịch vụ kèm phương án thay thế; \textbf{(6) Kiến trúc hệ thống} mô tả các góc nhìn kiến trúc, sơ đồ tuần tự và đặc tả REST API; \textbf{(7) Triển khai và giao diện người dùng} trình bày quy trình dựng hạ tầng IaC cùng giao diện trực quan; \textbf{(8) Thực nghiệm và đánh giá} kiểm chứng hiệu năng mô hình lẫn hệ thống; và cuối cùng là \textbf{(9) Kết luận}.
+Báo cáo được tổ chức qua 9 phần chính như sau:
+
+\begin{itemize}
+    \item \textbf{1. Giới thiệu:} Nêu bối cảnh, mục tiêu và phạm vi đề tài.
+    \item \textbf{2. Tổng quan dự án và bộ dữ liệu SKAB:} Phân tích luồng hệ thống, dữ liệu và chiến lược huấn luyện -- đánh giá.
+    \item \textbf{3. Yêu cầu chức năng} và \textbf{4. Yêu cầu phi chức năng:} Đặc tả chi tiết các tiêu chuẩn kỹ thuật.
+    \item \textbf{5. Lựa chọn công nghệ:} Lập luận việc chọn dịch vụ kèm phương án thay thế.
+    \item \textbf{6. Kiến trúc hệ thống:} Mô tả các góc nhìn kiến trúc, sơ đồ tuần tự và đặc tả REST API.
+    \item \textbf{7. Triển khai và giao diện người dùng:} Trình bày quy trình dựng hạ tầng IaC cùng giao diện trực quan.
+    \item \textbf{8. Thực nghiệm và đánh giá:} Kiểm chứng hiệu năng mô hình lẫn hệ thống.
+    \item \textbf{9. Kết luận:} Tổng kết các kết quả đạt được và hướng phát triển tiếp theo của đề tài.
+\end{itemize}
+
 
 \subsection{Link GitHub đến source code}
 Link: \url{https://github.com/nxhhoang/Cloud-Computing}.

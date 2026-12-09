@@ -38,10 +38,16 @@ $\bullet$ Quy trình huấn luyện lặp lại được, báo cáo precision/re
 
 \subsection{Luồng hệ thống}
 
-\subsection*{Luồng chính (thời gian thực):}
-\begin{center}
-\texttt{Simulator $\rightarrow$ AWS IoT Core $\rightarrow$ IoT Rule $\rightarrow$ Lambda (kiểm tra, chấm điểm bất thường) $\rightarrow$ DynamoDB, S3 $\rightarrow$ SNS (cảnh báo email) $\rightarrow$ API Gateway $\rightarrow$ Dashboard}
-\end{center}
+\subsection*{Luồng thực thi:}
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.62\textheight,keepaspectratio,width=\linewidth]{image/overview/luongthucthi.png}
+  \caption{Sơ đồ luồng thực thi}
+  \label{fig:uc-overall}
+\end{figure}
+
 
 Mỗi thiết bị ảo phát một reading JSON theo chu kỳ (mặc định 5 giây) lên topic riêng, ví dụ:
 \begin{lstlisting}[language={},numbers=none]
@@ -149,7 +155,7 @@ Nhãn \texttt{anomaly} \textbf{không} được đưa vào tập huấn luyện 
 
 \subsubsection{Đánh giá}
 
-Tập đánh giá bao gồm phần còn lại của các tệp thí nghiệm (sau khi đã tách đoạn đầu cho tập huấn luyện), được tổng hợp từ nhiều kịch bản nhằm đảm bảo độ phủ của các mẫu bất thường. Hiệu năng mô hình được đo lường thông qua các chỉ số Precision, Recall và \gls{f1}, sau đó đối chiếu với \textbf{mô hình baseline dùng ngưỡng cố định} (kích hoạt cảnh báo khi giá trị của một kênh cảm biến vượt khỏi ngưỡng thống kê trên tập bình thường). Do tỷ lệ bất thường trong vận hành thực tế thường rất thấp, trong khi bộ dữ liệu SKAB có tỷ lệ bất thường lên tới $\approx$35\% theo thiết kế thí nghiệm, nhóm tiến hành đánh giá bổ sung Precision và Recall trên từng nhóm dữ liệu riêng biệt nhằm tránh đánh giá quá lạc quan (ảo tưởng hiệu năng) về khả năng phát hiện của mô hình.
+Tập đánh giá bao gồm phần còn lại của các tệp thí nghiệm (sau khi đã tách đoạn đầu cho tập huấn luyện), được tổng hợp từ nhiều kịch bản nhằm đảm bảo độ phủ của các mẫu bất thường. Hiệu năng mô hình được đo lường thông qua các chỉ số Precision, Recall và \gls{f1}, sau đó đối chiếu với \textbf{mô hình baseline dùng ngưỡng cố định} (kích hoạt cảnh báo khi giá trị của một kênh cảm biến vượt khỏi ngưỡng thống kê trên tập bình thường). Do tỷ lệ bất thường trong vận hành thực tế thường rất thấp, trong khi bộ dữ liệu SKAB có tỷ lệ bất thường lên tới $\approx$35\% theo thiết kế thí nghiệm, nhóm tiến hành đánh giá bổ sung Precision và Recall trên từng nhóm dữ liệu riêng biệt nhằm tránh đánh giá quá lạc quan về khả năng phát hiện của mô hình.
 
 \subsubsection{Giả lập vận hành}
 
